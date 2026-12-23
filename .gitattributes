@@ -4,3 +4,5 @@
 *.ico binary
 *.ttf binary
 *.sh text eol=lf
+*.webp binary
+*.icns binary

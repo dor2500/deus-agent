@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>דאוס: סוכן קולי בעברית ל-Windows</title>
-<meta name="description" content="לוחצים על העין, מדברים, ודאוס עונה בקול. סוכן בינה מלאכותית בעברית לשולחן העבודה של Windows.">
+<title>דאוס: סוכן קולי בעברית ל-Windows ול-Mac</title>
+<meta name="description" content="לוחצים על העין, מדברים, ודאוס עונה בקול. סוכן בינה מלאכותית בעברית, ל-Windows ול-Mac.">
 <meta name="theme-color" content="#03080c">
 <link rel="icon" href="site/deus_eye.ico">
 <link rel="stylesheet" href="site/site.css">
@@ -22,9 +22,9 @@
   <section class="hero">
     <div class="copy">
       <h1>דאוס</h1>
-      <p class="lead">אומרים "היי דאוס", והוא מתעורר, עונה בקול ופותח מה שצריך במחשב. סוכן בינה מלאכותית בעברית לשולחן העבודה של Windows.</p>
+      <p class="lead">אומרים "היי דאוס", והוא מתעורר, עונה בקול ופותח מה שצריך במחשב. סוכן בינה מלאכותית בעברית, ל-Windows ול-Mac.</p>
       <div class="actions">
-        <a class="primary" href="https://github.com/dor2500/deus-agent/releases/latest">הורדה ל-Windows</a>
+        <a class="primary" href="https://github.com/dor2500/deus-agent/releases/latest">הורדה ל-Windows ול-Mac</a>
         <button id="hear" type="button">לשמוע אותו</button>
       </div>
       <p class="small">בלי מפתח API. דאוס משתמש ב-Claude, Gemini, Codex או Ollama שכבר במחשב שלך.</p>
@@ -32,7 +32,7 @@
     <div class="view">
     <div class="stage">
       <div class="glow" aria-hidden="true"></div>
-      <img class="eye" src="site/deus_eye.png" alt="עין כחולה-ירוקה בתוך טבעת כרום נוזלי" draggable="false">
+      <img class="eye" src="site/deus_eye_hd.webp" alt="עין כחולה-ירוקה בתוך טבעת כרום נוזלי" draggable="false">
       <div class="tint" aria-hidden="true"></div>
       <canvas id="rings" aria-hidden="true"></canvas>
       <button id="eye" type="button" aria-label="לשמוע את דאוס"></button>
@@ -64,7 +64,7 @@
   <section class="use">
     <h2>שלושה צעדים לשיחה ראשונה</h2>
     <ol>
-      <li><h3>מפעילים</h3><p>מתקינים עם <bdi>DEUS-setup.exe</bdi>. הקובץ לא חתום, ולכן Windows עשוי לבקש אישור בפעם הראשונה.</p></li>
+      <li><h3>מפעילים</h3><p>מתקינים עם <bdi>DEUS-setup.exe</bdi>. ב-Mac גוררים את דאוס מתוך <bdi>DEUS-mac.dmg</bdi> לתיקיית היישומים. הקבצים לא חתומים, ולכן <a href="guide.html#install">צריך לאשר אותם בפעם הראשונה</a>.</p></li>
       <li><h3>מורידים את הדיבור והקול</h3><p>הורדה חד-פעמית של 2.1GB מתוך ההגדרות. מכאן ההקלטות שלך מתומללות במחשב, וגם הקול נוצר בו. את הבינה דאוס מוצא לבד.</p></li>
       <li><h3>מדברים</h3><p>אומרים "היי דאוס, תפתח לי מחשבון" בלי לגעת במחשב. אפשר גם ללחוץ על רווח או על העין.</p></li>
     </ol>
@@ -78,7 +78,7 @@
 
   <section class="privacy">
     <h2>לאן המידע הולך</h2>
-    <p>ההקלטה מתומללת במחשב שלך. גם ההאזנה ל"היי דאוס" נשארת בו. השיחה, וצילום המסך כשביקשת מדאוס להסתכל, נשלחים לבינה שעונה, וטקסט התשובות לשירות הדיבור של Microsoft. ההיסטוריה נשמרת במחשב שלך וניתנת למחיקה. מפתחות ה-API נשמרים בהצפנת Windows.</p>
+    <p>ההקלטה מתומללת במחשב שלך. גם ההאזנה ל"היי דאוס" נשארת בו. השיחה, וצילום המסך כשביקשת מדאוס להסתכל, נשלחים לבינה שעונה, וטקסט התשובות לשירות הדיבור של Microsoft. ההיסטוריה נשמרת במחשב שלך וניתנת למחיקה. מפתחות ה-API נשמרים מוצפנים במחשב.</p>
     <p><a href="how.html#privacy">מה נשמר ואיפה</a></p>
   </section>
 </main>

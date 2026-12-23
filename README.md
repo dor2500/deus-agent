@@ -4,7 +4,7 @@
 
 # דאוס
 
-סוכן בינה מלאכותית קולי לשולחן העבודה של Windows, בעברית מלאה. לוחצים על העין, מדברים, ודאוס עונה בקול.
+סוכן בינה מלאכותית קולי ל-Windows ול-Mac, בעברית מלאה. לוחצים על העין, מדברים, ודאוס עונה בקול.
 
 פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.
 
@@ -17,12 +17,13 @@
 - **עיניים:** "מה כתוב לי על המסך?", "מה הבעיה פה?". דאוס מצלם את המסך רק כשהבקשה נוגעת לו, ועונה לפי מה שהוא רואה.
 - **הבנת הכוונה:** "תפעיל את השיר אני כחול" מגיע ל-Blue של Eiffel 65. דאוס אומר למה הבין שהתכוונת, כדי שאפשר יהיה לתקן.
 - **עדכון בלחיצה:** כשיוצאת גרסה חדשה מופיע כפתור שמוריד אותה, מתקין ופותח את דאוס מחדש.
+- **ניגון בתוכנה שביקשת:** "תנגן לי את יסטרדיי ב-VLC" מתנגן ב-VLC. אם אי אפשר, דאוס אומר מה חסר ולא עובר ל-YouTube בעצמו.
 - **עכבר ומקלדת:** "תבחר לי שיר ותנגן", "תלחץ על הרשמה", "תגלול למטה", "תכתוב שלום". לפני מחיקה, תשלום, שליחה או הרצת פקודה הוא מחכה ל"כן" שלך.
 - **בלי מפתח API:** דאוס משתמש בבינה שכבר מותקנת במחשב: Claude Code, Antigravity (Gemini), Codex או Ollama. אם אחת לא זמינה, הוא עובר לבאה.
 - **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
 - **מכיר אותך:** דאוס פונה אליך בשם וזוכר עליך דברים שסיפרת לו. בהגדרות רואים מה הוא זוכר ומוחקים כל פרט. גם היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
-- **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows ונפתחים רק בחשבון שלך.
+- **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows או ב-Keychain של Mac, ונפתחים רק בחשבון שלך.
 
 | מאזין | חושב |
 |---|---|
@@ -32,7 +33,7 @@
 
 ## איך משתמשים
 
-1. מורידים מ[דף הגרסאות](https://github.com/dor2500/deus-agent/releases/latest) את `DEUS-setup.exe` ומתקינים, בלי הרשאות מנהל. מי שמעדיף בלי התקנה מפעיל ישירות את `DEUS.exe`.
+1. מורידים מ[דף הגרסאות](https://github.com/dor2500/deus-agent/releases/latest) את `DEUS-setup.exe` ומתקינים, בלי הרשאות מנהל. מי שמעדיף בלי התקנה מפעיל ישירות את `DEUS.exe`. ב-Mac עם מעבד Apple ‏(macOS 14 ומעלה) מורידים את `DEUS-mac.dmg` וגוררים את DEUS לתיקיית היישומים. [איך מאשרים אותו בפעם הראשונה](https://dor2500.github.io/deus-agent/guide.html#mac).
 2. בפעם הראשונה, פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה) ומורידים את זיהוי הדיבור ואת הקול, 2.1GB יחד. אם מודל הדיבור כבר נמצא במטמון של Hugging Face, דאוס משתמש בו בלי הורדה, ונשאר רק הקול, 0.5GB.
 3. אומרים "היי דאוס, תפתח לי מחשבון", או מקישים על רווח ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
 
@@ -49,7 +50,7 @@
 
 כש"היי דאוס" פועל, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו "היי דאוס" נמחק מהזיכרון מיד. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח. כשמבקשים מדאוס להסתכל על המסך, או כשהבקשה דורשת זאת, צילום של אותו מסך נשלח לבינה שעונה. דאוס לא שומר אותו, וכיתוב "מסתכל על המסך" מופיע בזמן הצילום. כדאי לסגור קודם סיסמאות ומידע פרטי. לחיצה על כפתורים לפי שמם נעשית במחשב בלבד, ורק שם של כפתור שדורש אישור נכנס לשיחה. כמה פעמים ביום דאוס בודק מול GitHub אם יש גרסה חדשה.
 
-ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
+ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`, וב-Mac ב-`~/Library/Application Support/DEUS`.
 
 </div>
 
@@ -57,17 +58,19 @@
 
 # DEUS (English)
 
-A Hebrew voice agent for Windows: Python and [pywebview](https://pywebview.flowrl.com/) on the native WebView2 runtime, packaged as one executable. Unofficial fan project, not affiliated with the series or its rights holders.
+A Hebrew voice agent for Windows and macOS: Python and [pywebview](https://pywebview.flowrl.com/) on the system web view (WebView2 or WebKit), packaged as one executable or one app. Unofficial fan project, not affiliated with the series or its rights holders.
 
 ## Run from source
 
-Requires Windows 10 or 11, Python 3.12 and the WebView2 runtime (included in Windows 11).
+Requires Python 3.12 and either Windows 10 or 11 with the WebView2 runtime (included in Windows 11), or macOS 14 on Apple silicon.
 
 ```powershell
 py -3.12 -m venv venv
 venv\Scripts\python -m pip install -r requirements-dev.txt
 venv\Scripts\python src\main.py
 ```
+
+On a Mac: `python3.12 -m venv venv`, then `venv/bin/python -m pip install -r requirements-dev.txt` and `venv/bin/python src/main.py`.
 
 ## Build
 
@@ -77,15 +80,17 @@ venv\Scripts\python src\main.py
 
 This installs dependencies, regenerates the icon, runs the tests and writes `dist\DEUS.exe` and the per-user installer `dist\DEUS-setup.exe`, which needs [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 or newer. Both files are unsigned, so SmartScreen may warn on first launch.
 
+On a Mac, `./build.sh` writes `dist/DEUS.app` and `dist/DEUS-mac.dmg`, signed ad hoc and not notarized. CI then runs `scripts/mac_check.py` against the real system.
+
 GitHub Actions builds every push to `main` as an artifact. Pushing a `v*` tag also publishes a release.
 
 ## Configuration
 
-Settings live in `%LOCALAPPDATA%\DEUS\config.json`. A `config.json` placed next to the executable switches it to portable mode. See [config.example.json](config.example.json) for every field. Plain-text keys are encrypted with DPAPI the first time the file is loaded, so an encrypted file works only for the same Windows user. `GEMINI_API_KEY`, `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are used when no key is saved.
+Settings live in `%LOCALAPPDATA%\DEUS\config.json`, or `~/Library/Application Support/DEUS/config.json` on a Mac. A `config.json` placed next to the executable switches it to portable mode (Windows only). See [config.example.json](config.example.json) for every field. Plain-text keys are encrypted with DPAPI, or moved to the Keychain on a Mac, the first time the file is loaded, so the file works only for the same user. `GEMINI_API_KEY`, `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are used when no key is saved.
 
 No API key is needed. With `"provider": "auto"`, DEUS tries the installed tools in this order: Claude Code, Antigravity (`agy`), Codex, Ollama, and then any provider with a saved key. A tool that fails, for example because its quota ran out, moves to the end of the list for ten minutes. The tools use their own sign-in and run in an empty folder: Claude with all tools disabled, Codex and Antigravity in their sandboxes.
 
-Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2). None of the command-line tools produce speech, so DEUS speaks with [BlueTTS v3](https://huggingface.co/notmax123/BlueV3-onnx), also on the CPU. Microsoft's online voices and then the Hebrew voice built into Windows are the fallbacks. Both models are downloaded once from the settings window, pinned to a fixed revision and checked against their SHA-256.
+Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2). None of the command-line tools produce speech, so DEUS speaks with [BlueTTS v3](https://huggingface.co/notmax123/BlueV3-onnx), also on the CPU. Microsoft's online voices and then the Hebrew voice built into the system are the fallbacks. Both models are downloaded once from the settings window, pinned to a fixed revision and checked against their SHA-256.
 
 ## Layout
 
@@ -97,6 +102,7 @@ Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo
 | `src/audio/` | Microphone, speech-to-text and text-to-speech |
 | `tools/` | Functions the model may call, including `profile.py`, the user's name and remembered facts |
 | `ui/` | Interface: HTML, CSS and canvas HUD |
+| `native/` | What differs between Windows and macOS, as matching modules |
 | `installer/` | Inno Setup script |
 
 The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Systran/faster-whisper-tiny.en), run only when a loudness check hears speech begin. Simple commands ("open Chrome") are matched in `src/shortcuts.py` and run without the AI. The actions in `tools/computer.py` are a fixed list: there is no command line, deletion, installation or shutdown, and uninstallers are filtered out of the program list.

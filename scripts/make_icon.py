@@ -1,4 +1,4 @@
-"""Builds the icon and the installer artwork from assets/deus_eye.png."""
+"""Builds the icon and the installer artwork from assets/deus_eye_hd.webp."""
 
 from pathlib import Path
 
@@ -6,14 +6,16 @@ from PIL import Image, ImageDraw
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 BUILD = ASSETS.parent / "build"
-CENTER = (176, 322)  # Iris centre in the source image
+SCALE = 4
+CENTER = (176 * SCALE, 322 * SCALE)  # Iris centre in the image
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 
 
 def crop(radius: int, size: int) -> Image.Image:
     """Square crop around the iris with a smooth circular edge."""
     x, y = CENTER
-    image = Image.open(ASSETS / "deus_eye.png").convert("RGB")
+    radius *= SCALE
+    image = Image.open(ASSETS / "deus_eye_hd.webp").convert("RGB")
     image = image.crop((x - radius, y - radius, x + radius, y + radius))
     image = image.resize((size, size), Image.LANCZOS)
     mask = Image.new("L", (size * 4, size * 4))

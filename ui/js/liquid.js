@@ -1,9 +1,10 @@
 // The living eye. The still image is the only texture: a shader keeps the iris
 // steady while the liquid metal around it splashes, retracts and forms eyelids.
 
-const CENTRE = [176, 322.5];   // Iris centre in the source image
-const HALF = 330 / 1.62;       // Half the canvas width, in source pixels
-const MAX_PIXELS = 1000;       // The source is small, so more adds nothing
+const CENTRE = [176, 322.5];   // Iris centre, in units of the original small image
+const HALF = 330 / 1.62;       // Half the canvas width, in the same units
+const DETAIL = 4;               // Image pixels for each unit used here
+const MAX_PIXELS = 1600;       // About the resolution of the image
 const LAYERS = 3;
 
 // splash: resting reach of the metal, react: how far loudness throws it,
@@ -78,6 +79,15 @@ void main() {
     vec2 eye = look * mix(1.0, pow(max(reachIn, 0.02), pupil - 1.0), inside);
     chrome = mix(chrome, photo(eye), 1.0 - ring);
 
+    // Glass over the iris: reflections that stay put while the eye moves.
+    vec2 spot = (p - vec2(-15.0, -19.0)) * mat2(0.78, 0.62, -0.62, 0.78);
+    float bend = spot.x + spot.y * spot.y * 0.018;
+    float window = (1.0 - smoothstep(3.0, 4.6, abs(bend))) * (1.0 - smoothstep(7.0, 9.0, abs(spot.y)))
+                 * smoothstep(0.35, 0.9, abs(spot.y - 0.6));
+    float dot2 = 1.0 - smoothstep(1.4, 2.6, length(p - vec2(16.0, 20.0)));
+    float rim = smoothstep(36.0, 47.0, r) * (1.0 - smoothstep(47.0, 51.0, r)) * smoothstep(0.35, 1.0, dot(way, vec2(0.45, 0.89)));
+    chrome += (vec3(0.80, 0.93, 1.0) * (window * 0.62 + dot2 * 0.42) + vec3(0.25, 0.45, 0.55) * rim * 0.45) * (1.0 - ring);
+
     // Eyelids: the same chrome, closing from above and below.
     float gap = (1.0 - lids) * sqrt(max(0.0, 1.0 - pow(p.x / 58.0, 2.0))) * 54.0;
     float lid = smoothstep(gap - 1.2, gap + 1.2, abs(p.y)) * (1.0 - smoothstep(SOCKET - 2.0, SOCKET + 5.0, r));
@@ -116,17 +126,21 @@ export class LiquidEye {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "liquid";
     this.canvas.setAttribute("aria-hidden", "true");
-    const gl = this.gl = this.canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
+    const gl = this.gl = ["webgl2", "webgl"].reduce(
+      (found, kind) => found ?? this.canvas.getContext(kind, { alpha: false, antialias: false, depth: false }), null);
     if (!gl) throw new Error("no WebGL");
     const program = this.build();
     this.at = (name) => gl.getUniformLocation(program, name);
     this.places = Object.fromEntries(["gaze", "time", "pupil", "lids", "layers"].map((n) => [n, this.at(n)]));
-    gl.uniform2f(this.at("size"), image.naturalWidth, image.naturalHeight);
+    gl.uniform2f(this.at("size"), image.naturalWidth / DETAIL, image.naturalHeight / DETAIL);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    // Smaller copies keep the metal clean on small windows. Only WebGL 2 makes them for any size.
+    const copies = "drawBuffers" in gl;
+    if (copies) gl.generateMipmap(gl.TEXTURE_2D);
     for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+      [gl.TEXTURE_MIN_FILTER, copies ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
 
     this.time = 0;
     this.mood = { ...MOODS.idle };
