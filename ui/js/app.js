@@ -23,7 +23,7 @@ const speech = new Speech(
   (text) => caption(text),
   (finishedTurn) => api.speech_finished(finishedTurn),
 );
-const hud = new EyeHud($("rings"), (count) => speech.bands(count));
+const hud = new EyeHud($("rings"), (count) => speech.bands(count), document.querySelector(".eye"));
 
 function caption(text, hint = false) {
   $("caption").textContent = text;
@@ -57,7 +57,7 @@ const handlers = {
   message: (event) => addMessage(event.role, event.text),
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
-  wake: () => speech.chime(),
+  wake: () => { speech.chime(); hud.eye?.splash(); },
   wake_status: (event) => {
     waking = event.active;
     if (state === "idle" && $("caption").classList.contains("hint")) caption(idleHint(), true);
@@ -128,7 +128,12 @@ function bindControls() {
   addEventListener("blur", releaseTalk);
 
   $("minimize").addEventListener("click", () => api.minimize());
-  $("close").addEventListener("click", () => api.close());
+  $("close").addEventListener("click", () => {
+    // The metal draws in and the eye shuts before the window goes.
+    speech.stop();
+    hud.eye?.sleep();
+    setTimeout(() => api.close(), hud.eye ? 520 : 0);
+  }, { once: true });
   $("pin").addEventListener("click", () => {
     const enabled = $("pin").getAttribute("aria-pressed") !== "true";
     settings.always_on_top = enabled;

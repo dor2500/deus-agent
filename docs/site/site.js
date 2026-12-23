@@ -4,10 +4,10 @@ import { Speech } from "./audio.js";
 
 const $ = (id) => document.getElementById(id);
 const EXPLAIN = {
-  idle: "בהמתנה העין נושמת לאט, והטבעת החיצונית מסתובבת סביבה.",
-  listening: "בזמן האזנה יוצאים מהעין גלים. ככל שמדברים חזק יותר, הם חזקים וצפופים יותר.",
+  idle: "בהמתנה המתכת הנוזלית זורמת סביב העין, ומדי פעם היא ממצמצת.",
+  listening: "בזמן האזנה האישון מתרחב ויוצאים מהעין גלים. ככל שמדברים חזק יותר, הם חזקים וצפופים יותר.",
   thinking: "בזמן חשיבה קשתות נעות בכיוונים מנוגדים, וסורק מקיף את העין.",
-  speaking: "כשדאוס מדבר, הפסים סביב העין זזים לפי הקול שלו.",
+  speaking: "כשדאוס מדבר, המתכת מתפרצת והפסים זזים לפי הקול שלו.",
   alert: "כשמשהו משתבש הכול נצבע באדום, והסיבה מוצגת מתחת לעין.",
 };
 
@@ -19,7 +19,8 @@ const speech = new Speech((text) => { $("caption").textContent = text; }, () => 
 const hud = new EyeHud($("rings"), (count) => speech.playing
   ? speech.bands(count)
   : Float32Array.from({ length: count }, (_, i) =>
-      Math.abs(Math.sin(performance.now() / 170 + i * 0.7)) * (1 - i / count)));
+      Math.abs(Math.sin(performance.now() / 170 + i * 0.7)) * (1 - i / count)),
+  document.querySelector(".eye"));
 
 function setState(next) {
   state = next;

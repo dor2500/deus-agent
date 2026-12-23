@@ -69,7 +69,8 @@ h1 { font-size: clamp(84px, 12vw, 180px); font-weight: 700; line-height: .95; le
   transition: filter .7s ease; animation: breathe 6s ease-in-out infinite;
 }
 @keyframes breathe { 50% { transform: scale(1.018); } }
-body[data-state="alert"] .eye { filter: brightness(1.1) saturate(.25) hue-rotate(-170deg); }
+.liquid { inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; transition: filter .7s ease; }
+body[data-state="alert"] :is(.eye, .liquid) { filter: brightness(1.1) saturate(.25) hue-rotate(-170deg); }
 .glow { inset: -8%; opacity: .12; background: radial-gradient(closest-side, var(--accent), transparent); pointer-events: none; }
 .tint {
   inset: 0; background: #ff2a4b; mix-blend-mode: multiply; opacity: 0; pointer-events: none;

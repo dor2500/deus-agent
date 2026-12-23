@@ -1,6 +1,8 @@
 // Circular HUD drawn around the iris. Each state is a set of target values and
 // every frame eases toward them, so states blend instead of cutting.
 
+import { LiquidEye } from "./liquid.js";
+
 const TAU = Math.PI * 2;
 const SIZE = 660;      // Drawing units; matches #rings in eye.css
 const BEZEL = 128;     // Outer edge of the chrome ring around the iris
@@ -18,7 +20,7 @@ const CYAN = [134, 220, 234];
 const CRIMSON = [255, 42, 75];
 
 export class EyeHud {
-  constructor(canvas, getBands) {
+  constructor(canvas, getBands, image) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.getBands = getBands;
@@ -30,9 +32,11 @@ export class EyeHud {
     this.scan = 0;
     this.level = 0;        // Smoothed microphone level
     this.levelTarget = 0;
+    this.loudness = 0;     // Loudness of his own voice
     this.waves = [];
     this.waveClock = 0;
     this.calm = matchMedia("(prefers-reduced-motion: reduce)");
+    LiquidEye.create(image).then((eye) => { this.eye = eye; });
     const resize = () => {
       const ratio = devicePixelRatio || 1;
       this.canvas.width = Math.round(this.canvas.clientWidth * ratio);
@@ -76,6 +80,7 @@ export class EyeHud {
     if (this.now.arcs > 0.01) this.drawArcs();
     this.drawWaves(dt);
     if (this.now.bars > 0.01) this.drawBars();
+    this.eye?.frame(dt, this.state, this.state === "listening" ? this.level : this.loudness);
   }
 
   ink(alpha) {
@@ -197,6 +202,7 @@ export class EyeHud {
     }
     ctx.lineCap = "butt";
     const loudness = total / (BARS / 2);
+    this.loudness = this.state === "speaking" ? Math.min(1, loudness * 1.8) : 0;
     this.arc(IRIS + 6 + loudness * 10, 0, TAU, 1.5 + loudness * 5, this.now.bars * (0.25 + loudness * 0.7));
     this.arc(BEZEL + 6 + loudness * 24, 0, TAU, 2, this.now.bars * loudness);
   }
