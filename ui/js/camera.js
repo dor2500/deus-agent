@@ -5,6 +5,7 @@ const SETTLE_MS = 1200; // Cameras start dark and out of focus.
 const START_MS = 8000;
 const PROBLEMS = {
   NotFoundError: "no camera is connected",
+  OverconstrainedError: "no camera is connected",
   NotAllowedError: "the computer's privacy settings do not let DEUS use the camera",
   TimeoutError: "the camera sent no picture",
   NotReadableError: "the camera is busy, perhaps in another program",
