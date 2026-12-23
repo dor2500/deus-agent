@@ -7,6 +7,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: macOS runner to build and test on
+        default: macos-15
 
 permissions:
   contents: read
@@ -39,7 +43,7 @@ jobs:
           if-no-files-found: error
 
   mac:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
