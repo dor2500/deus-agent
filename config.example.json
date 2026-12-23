@@ -29,5 +29,6 @@
   "robotic": true,
   "volume": 0.85,
   "microphone": "",
+  "wake_word": true,
   "always_on_top": false
 }

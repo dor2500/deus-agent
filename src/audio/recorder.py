@@ -19,6 +19,7 @@ BLOCK_SECONDS = BLOCK / RATE
 SILENCE_SECONDS = 1.3
 NO_SPEECH_SECONDS = 8.0
 MAX_SECONDS = 60.0
+WAKE_PHRASE_SECONDS = 1.35
 
 
 def list_microphones() -> list[str]:
@@ -37,6 +38,27 @@ def _find_device(name: str) -> int | None:
                 return index
         log.warning("Saved microphone is missing, using the system default")
     return None
+
+
+def loudness(block: np.ndarray) -> float:
+    return float(np.sqrt(np.mean((block / 32768.0) ** 2)))
+
+
+def open_stream(device: str, on_block: Callable[[np.ndarray], None]) -> sd.InputStream:
+    def callback(data, _frames, _time, status):
+        if status:
+            log.debug("Audio input status: %s", status)
+        on_block(data[:, 0].copy())
+
+    try:
+        stream = sd.InputStream(
+            samplerate=RATE, blocksize=BLOCK, channels=1, dtype="int16",
+            device=_find_device(device), callback=callback,
+        )
+        stream.start()
+        return stream
+    except (sd.PortAudioError, ValueError) as exc:
+        raise DeusError("לא ניתן לגשת למיקרופון. בחר מיקרופון אחר בהגדרות.", str(exc)) from exc
 
 
 class SilenceDetector:
@@ -66,29 +88,35 @@ class SilenceDetector:
 
 
 class Recorder:
-    def __init__(self, device: str, on_level: Callable[[float], None], on_end: Callable[[], None]):
-        """on_end fires once, from its own thread, when recording should stop."""
+    def __init__(
+        self,
+        device: str,
+        on_level: Callable[[float], None],
+        on_end: Callable[[], None],
+        take_lead: Callable[[], list[np.ndarray]] | None = None,
+    ):
+        """on_end fires once, from its own thread, when recording should stop.
+
+        take_lead returns audio captured before this recorder existed. It is
+        called once the new stream runs, so no word is lost in between.
+        """
         self.auto_stop = False
         self._blocks: list[np.ndarray] = []
         self._detector = SilenceDetector()
         self._on_level = on_level
         self._on_end = on_end
         self._ended = False
-        try:
-            self._stream = sd.InputStream(
-                samplerate=RATE, blocksize=BLOCK, channels=1, dtype="int16",
-                device=_find_device(device), callback=self._callback,
-            )
-            self._stream.start()
-        except (sd.PortAudioError, ValueError) as exc:
-            raise DeusError("לא ניתן לגשת למיקרופון. בחר מיקרופון אחר בהגדרות.", str(exc)) from exc
+        self._stream = open_stream(device, self._on_block)
+        if take_lead:
+            lead = take_lead()
+            self._blocks[:0] = lead
+            # Speech after the wake phrase already counts as the command.
+            for block in lead[int(WAKE_PHRASE_SECONDS / BLOCK_SECONDS):]:
+                self._detector.feed(loudness(block))
 
-    def _callback(self, data, _frames, _time, status):
-        if status:
-            log.debug("Audio input status: %s", status)
-        block = data[:, 0].copy()
+    def _on_block(self, block: np.ndarray) -> None:
         self._blocks.append(block)
-        rms = float(np.sqrt(np.mean((block / 32768.0) ** 2)))
+        rms = loudness(block)
         self._on_level(min(1.0, rms * 9) ** 0.6)
         finished = self._detector.feed(rms) and self.auto_stop
         if (finished or self._detector.elapsed >= MAX_SECONDS) and not self._ended:

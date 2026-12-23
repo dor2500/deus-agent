@@ -17,6 +17,7 @@ from src.audio.recorder import list_microphones
 from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
+from tools import computer
 
 log = logging.getLogger(__name__)
 
@@ -59,15 +60,26 @@ class Api:
         self._config = config
         self._memory = memory
         self._bus = bus
-        self._agent = Agent(config, memory, bus.emit)
+        self._agent = Agent(config, memory, bus.emit, self._on_wake)
         self._window = None
+        self._minimized = False
+
+    def _on_wake(self) -> None:
+        # Brings a minimized window back, so the eye is visible while listening.
+        if self._window and self._minimized:
+            self._window.restore()
 
     def _attach(self, window) -> None:
         self._window = window
+        window.events.minimized += lambda: self._set_minimized(True)
+        window.events.restored += lambda: self._set_minimized(False)
         # pywebview sizes the window before removing its frame, which shrinks it.
         window.resize(WIDTH, HEIGHT)
         self._bus.start(window)
         threading.Thread(target=self._watch_network, daemon=True).start()
+
+    def _set_minimized(self, minimized: bool) -> None:
+        self._minimized = minimized
 
     def _watch_network(self) -> None:
         previous = None
@@ -87,13 +99,15 @@ class Api:
     def ready(self) -> dict:
         self._bus.page_ready()
         stt.preload(self._config)
+        self._agent.update_wake_listener()
+        threading.Thread(target=computer.apps, daemon=True).start()
         return {"settings": self._settings(), "history": self._memory.recent(200)}
 
     def _settings(self) -> dict:
         return self._config.public() | {
             "ready": brain.ready(self._config),
             "installed": brain.installed(),
-            "local_speech": local_whisper.find() is not None,
+            "local_speech": local_whisper.installed(),
             "windows_voice": windows_voice.is_installed(),
         }
 
@@ -109,13 +123,17 @@ class Api:
             return
         self._bus.emit("speech_model", percent=100)
         stt.preload(self._config)
+        self._agent.update_wake_listener()
 
     def get_microphones(self) -> list[str]:
         return list_microphones()
 
     def save_settings(self, changes: dict) -> dict:
         if isinstance(changes, dict):
+            before = self._config["wake_word"], self._config["microphone"]
             self._config.update(changes)
+            if before != (self._config["wake_word"], self._config["microphone"]):
+                self._agent.update_wake_listener()
         return self._settings()
 
     def clear_history(self) -> None:

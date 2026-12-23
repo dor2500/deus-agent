@@ -1,7 +1,8 @@
 """Chat through AI tools installed on this computer, using their own sign-in.
 
 The tools run in an empty folder with their own abilities switched off or
-sandboxed: DEUS only wants a spoken answer, never changes to the computer.
+sandboxed. To act on the computer they answer with a small JSON object, and DEUS
+runs only the actions registered in its own tools folder.
 """
 
 import json
@@ -11,16 +12,21 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError
 from src.paths import data_dir
 from src.persona import SYSTEM_PROMPT
-from tools import registry
+from tools import computer, registry
 
 log = logging.getLogger(__name__)
 
 TIMEOUT = 75
-MAX_PROMPT = 20000  # Windows limits a command line to about 32,000 characters.
+MAX_PROMPT = 24000  # Windows limits a command line to about 32,000 characters.
+MAX_QUESTION = 8000
+MAX_APPS = 7000
+MAX_RESULTS = 3000
+MAX_ACTIONS = 5
 NAMES = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}
 _PROGRAMS = {"claude": "claude", "antigravity": "agy", "codex": "codex"}
 # Default install folders, for when PATH was changed after sign-in.
@@ -40,17 +46,52 @@ def find(provider: str) -> str | None:
     return shutil.which(_PROGRAMS[provider], path=path)
 
 
-def _prompt(history: list[dict], tools: list) -> str:
-    """Conversation as text. Tools without parameters are run up front."""
-    facts = {t.name: json.loads(registry.run(t.name, {})[0]) for t in tools if not t.schema["properties"]}
+_PROTOCOL = """\
+כדי לבצע פעולה במחשב, החזר אך ורק אובייקט JSON אחד, בלי שום טקסט לפניו או אחריו:
+{"actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "המשפט שיוקרא אם הפעולות יצליחו"}
+אם לא התבקשה עכשיו פעולה, החזר טקסט רגיל בלבד. אלה הפעולות היחידות שקיימות:
+"""
+
+
+def _prompt(history: list[dict], tools: list, results: list[dict] | None = None) -> str:
+    """Conversation as text. Read-only tools without parameters are run up front."""
+    facts = {
+        t.name: json.loads(registry.run(t.name, {})[0])
+        for t in tools if not t.action and not t.schema["properties"]
+    }
+    actions = [
+        {"tool": t.name, "description": t.description, "arguments": t.schema["properties"]}
+        for t in tools if t.action
+    ]
     names = {"user": "משתמש", "assistant": "דאוס"}
     past = "\n".join(f"{names[m['role']]}: {m['content']}" for m in history[:-1])
-    question = history[-1]["content"][: MAX_PROMPT // 2]
+    question = history[-1]["content"][:MAX_QUESTION]
     head = "נתונים עדכניים מהמחשב, לשימוש רק אם השאלה נוגעת להם:\n" + json.dumps(facts, ensure_ascii=False)
-    room = MAX_PROMPT - len(head) - len(question)
+    if actions:
+        installed = ", ".join(sorted(computer.apps()))[:MAX_APPS]
+        head += f"\n\n{_PROTOCOL}{json.dumps(actions, ensure_ascii=False)}\nהתוכנות המותקנות: {installed}"
+    tail = f"\n\nענה עכשיו כדאוס על דברי המשתמש:\n{question}"
+    if results:
+        done = json.dumps(results, ensure_ascii=False)[:MAX_RESULTS]
+        tail += (f"\n\nפעולות שכבר בוצעו עבור הבקשה הזאת, ותוצאותיהן:\n{done}\n"
+                 "אל תחזור על פעולה שהצליחה. נסה דרך אחרת אם יש, או אמור בקצרה מה קרה.")
+    room = MAX_PROMPT - len(head) - len(tail)
     if past:
         head += "\n\nהשיחה עד כה:\n" + past[-max(room, 1000):]
-    return f"{head}\n\nענה עכשיו כדאוס, בטקסט המוקרא בלבד, על דברי המשתמש:\n{question}"
+    return head + tail
+
+
+def _parse(answer: str) -> dict | None:
+    """Return the action request in an answer, or None when it is plain speech."""
+    start, end = answer.find("{"), answer.rfind("}")
+    if '"actions"' not in answer or start < 0:
+        return None
+    try:
+        request = json.loads(answer[start : end + 1])
+        actions = [(a["tool"], a.get("arguments") or {}) for a in request["actions"]]
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise DeusError("לא הצלחתי לפענח את הפעולה. נסה לנסח שוב.", f"bad actions: {answer[:300]}") from exc
+    return {"actions": actions[:MAX_ACTIONS], "say": str(request.get("say") or "")}
 
 
 def _command(provider: str, program: str, model: str, prompt: str, folder: Path) -> tuple[list[str], str]:
@@ -86,14 +127,10 @@ def _failure(provider: str, detail: str) -> DeusError:
     return DeusError(text, f"{provider}: {detail[-500:]}")
 
 
-def reply(config: Config, history: list[dict], tools: list, provider: str) -> str:
-    program = find(provider)
-    if not program:
-        raise DeusError(f"{NAMES[provider]} לא מותקן במחשב. בחר בינה אחרת בהגדרות.")
+def _run(provider: str, program: str, model: str, prompt: str) -> str:
     folder = data_dir() / "workspace"
     folder.mkdir(exist_ok=True)
-    command, text = _command(
-        provider, program, config["models"][provider], _prompt(history, tools), folder)
+    command, text = _command(provider, program, model, prompt, folder)
     try:
         done = subprocess.run(
             command, input=text, cwd=folder, capture_output=True, timeout=TIMEOUT,
@@ -105,3 +142,33 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
     if done.returncode or not done.stdout.strip():
         raise _failure(provider, f"exit {done.returncode} {done.stdout} {done.stderr}")
     return done.stdout
+
+
+def reply(config: Config, history: list[dict], tools: list, provider: str) -> str:
+    program = find(provider)
+    if not program:
+        raise DeusError(f"{NAMES[provider]} לא מותקן במחשב. בחר בינה אחרת בהגדרות.")
+    allowed = {t.name for t in tools if t.action}
+    results: list[dict] = []
+    for _ in range(MAX_TOOL_ROUNDS):
+        try:
+            answer = _run(
+                provider, program, config["models"][provider], _prompt(history, tools, results))
+        except DeusError:
+            if not results:
+                raise
+            # Another provider would repeat the actions that already ran.
+            log.exception("%s failed after running actions", provider)
+            return "ניסיתי, אבל לא הצלחתי להשלים את הפעולה."
+        request = _parse(answer)
+        if request is None:
+            return answer
+        failed = False
+        for name, arguments in request["actions"]:
+            text, broken = registry.run(name, arguments) if name in allowed else ('{"error": "unknown tool"}', True)
+            outcome = json.loads(text)
+            failed = failed or broken or "error" in outcome
+            results.append({"tool": name, "arguments": arguments, "result": outcome})
+        if not failed:
+            return request["say"] or "בוצע."
+    raise DeusError("המשימה דרשה יותר מדי צעדים.")

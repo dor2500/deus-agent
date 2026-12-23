@@ -5,7 +5,8 @@ To add a tool, create a module in this folder with a decorated function:
     @tool("tool_name", "What it does and when to use it.", {"city": {"type": "string"}})
     def tool_name(city: str) -> dict: ...
 
-All parameters are required. Return anything JSON-serializable.
+All parameters are required. Return anything JSON-serializable. Pass action=True
+when the tool changes something, so it runs only when the model asks for it.
 """
 
 import importlib
@@ -26,12 +27,13 @@ class Tool:
     description: str
     schema: dict
     function: Callable
+    action: bool = False
 
 
 _registry: dict[str, Tool] = {}
 
 
-def tool(name: str, description: str, properties: dict | None = None):
+def tool(name: str, description: str, properties: dict | None = None, action: bool = False):
     properties = properties or {}
     schema = {
         "type": "object",
@@ -41,7 +43,7 @@ def tool(name: str, description: str, properties: dict | None = None):
     }
 
     def register(function: Callable) -> Callable:
-        _registry[name] = Tool(name, description, schema, function)
+        _registry[name] = Tool(name, description, schema, function, action)
         return function
 
     return register

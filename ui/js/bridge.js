@@ -3,7 +3,7 @@
 
 const mockSettings = {
   provider: "auto", stt_provider: "auto", voice: "he-IL-AvriNeural", volume: 0.85,
-  voice_pitch_hz: -12, robotic: true, microphone: "", always_on_top: false, ready: true,
+  voice_pitch_hz: -12, robotic: true, wake_word: true, microphone: "", always_on_top: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   local_speech: true, windows_voice: true,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },

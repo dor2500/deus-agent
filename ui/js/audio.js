@@ -44,6 +44,20 @@ export class Speech {
     if (this.wet) this.wet.gain.value = on ? 0.38 : 0;
   }
 
+  // A short, quiet tone that says "listening" without having to look.
+  chime() {
+    this.open();
+    const now = this.context.currentTime;
+    const tone = new OscillatorNode(this.context, { type: "sine", frequency: 660 });
+    const level = new GainNode(this.context, { gain: 0 });
+    level.gain.setValueAtTime(0.0001, now);
+    level.gain.linearRampToValueAtTime(0.12, now + 0.01);
+    level.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    tone.connect(level).connect(this.output);
+    tone.start(now);
+    tone.stop(now + 0.14);
+  }
+
   async enqueue(chunk) {
     this.open();
     const epoch = this.epoch;

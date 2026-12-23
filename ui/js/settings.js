@@ -59,6 +59,7 @@ export function setupSettings(api, getSettings, apply) {
     field.stt_provider.value = settings.stt_provider;
     field.pitch.value = settings.voice_pitch_hz;
     field.robotic.checked = settings.robotic;
+    field.wake_word.checked = settings.wake_word;
     showProvider();
     showSpeechModel({});
     const names = await api.get_microphones();
@@ -98,6 +99,7 @@ export function setupSettings(api, getSettings, apply) {
       microphone: field.microphone.value,
       voice_pitch_hz: Number(field.pitch.value),
       robotic: field.robotic.checked,
+      wake_word: field.wake_word.checked,
       ...drafts,
     }));
     dialog.close();

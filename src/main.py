@@ -39,6 +39,15 @@ def _claim_single_instance():
 def main() -> None:
     # Never run a program that happens to sit in the current folder.
     os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
+    # The wake phrase starts a reply without a click, so sound must not wait for one.
+    # The other switches keep the page working while its window is covered or minimized.
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = " ".join((
+        os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", ""),
+        "--autoplay-policy=no-user-gesture-required",
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+    )).strip()
     folder = data_dir()
     logging.basicConfig(
         level=logging.INFO,

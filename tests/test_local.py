@@ -1,7 +1,9 @@
 """Behaviour that depends on what is installed on the computer."""
 
+import hashlib
 import json
 import subprocess
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -76,7 +78,7 @@ def test_chosen_tool_is_not_replaced(config, tools):
 
 def test_long_conversation_fits_a_command_line():
     history = [{"role": "user", "content": "א" * 8000}] * 24
-    assert len(local_cli._prompt(history, [])) < 22000
+    assert len(local_cli._prompt(history, [])) < 26000
 
 
 def test_ollama_prefers_a_chat_model():
@@ -139,12 +141,11 @@ class FakeDownload:
         yield self.content
 
 
-def test_download_resumes_and_verifies(monkeypatch, tmp_path):
-    import hashlib
-
+def test_download_resumes_and_verifies(monkeypatch):
     data = b"0123456789"
-    monkeypatch.setattr(local_whisper, "WEIGHTS_SIZE", len(data))
-    monkeypatch.setattr(local_whisper, "WEIGHTS_SHA256", hashlib.sha256(data).hexdigest())
+    model = replace(local_whisper.HEBREW, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    monkeypatch.setattr(local_whisper, "HEBREW", model)
+    monkeypatch.setattr(local_whisper, "MODELS", (model,))
     starts = []
 
     def get(url, headers=None, **_):
@@ -154,7 +155,7 @@ def test_download_resumes_and_verifies(monkeypatch, tmp_path):
         return FakeDownload(data, start)
 
     monkeypatch.setattr(local_whisper.requests, "get", get)
-    folder = local_whisper._own_folder()
+    folder = local_whisper._own_folder(model)
     folder.mkdir(parents=True)
     (folder / "model.bin.part").write_bytes(data[:4])
     local_whisper.download(lambda _percent: None)

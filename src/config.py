@@ -43,6 +43,7 @@ DEFAULTS = {
     "robotic": True,
     "volume": 0.85,
     "microphone": "",
+    "wake_word": True,
     "always_on_top": False,
 }
 

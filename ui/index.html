@@ -35,12 +35,12 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.1</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.2</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.1</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.2</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -113,6 +113,7 @@
         <label>מיקרופון <select name="microphone"></select></label>
         <label>גובה קול <input name="pitch" type="range" min="-40" max="10" step="1"></label>
         <label class="check"><input name="robotic" type="checkbox"> גוון מכונה</label>
+        <label class="check"><input name="wake_word" type="checkbox"> להתעורר כשאומרים "היי דאוס"</label>
       </div>
       <p id="settings-note"></p>
       <div id="speech-model">

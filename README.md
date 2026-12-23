@@ -12,6 +12,8 @@
 
 - **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול עמוק.
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
+- **"היי דאוס":** אומרים את זה בלי לגעת במחשב, והוא מתעורר ומקשיב. אפשר לכבות בהגדרות.
+- **שליטה במחשב:** פותח וסוגר תוכנות, פותח אתרים, תיקיות וקבצים, ושולט בקול, במוזיקה ובנעילה.
 - **בלי מפתח API:** דאוס משתמש בבינה שכבר מותקנת במחשב: Claude Code, Antigravity (Gemini), Codex או Ollama. אם אחת לא זמינה, הוא עובר לבאה.
 - **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
@@ -28,7 +30,7 @@
 
 1. מפעילים את `DEUS.exe`. אין צורך בהתקנה.
 2. בפעם הראשונה, פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה) ומורידים את זיהוי הדיבור, 1.6GB. אם המודל כבר נמצא במטמון של Hugging Face, דאוס משתמש בו בלי הורדה.
-3. מקישים על רווח או לוחצים על העין ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
+3. אומרים "היי דאוס, תפתח לי מחשבון", או מקישים על רווח ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
 
 | פעולה | מקש |
 |---|---|
@@ -40,6 +42,8 @@
 אם דאוס לא שומע, בחר מיקרופון אחר בהגדרות.
 
 ## פרטיות
+
+כש"היי דאוס" פועל, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו "היי דאוס" נמחק מהזיכרון מיד. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח.
 
 ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama היא נשארת במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft, אלא אם בחרת בקול של Windows. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
 
@@ -90,7 +94,9 @@ Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo
 | `tools/` | Functions the model may call |
 | `ui/` | Interface: HTML, CSS and canvas HUD |
 
-To add a tool, create a module in `tools/`. It is discovered automatically:
+The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Systran/faster-whisper-tiny.en), run only when a loudness check hears speech begin. Simple commands ("open Chrome") are matched in `src/shortcuts.py` and run without the AI. The actions in `tools/computer.py` are a fixed list: there is no command line, deletion, installation or shutdown, and uninstallers are filtered out of the program list.
+
+To add a tool that changes something, pass `action=True`, so it never runs on its own. To add a tool, create a module in `tools/`. It is discovered automatically:
 
 ```python
 from tools.registry import tool

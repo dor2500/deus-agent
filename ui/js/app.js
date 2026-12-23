@@ -5,17 +5,19 @@ import { setupSettings } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
 const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
+const WAKE_HINT = "אמור \"היי דאוס\", או לחץ על העין";
 const HOLD_MS = 350;
 const STATUS = {
   idle: "פעיל", listening: "מאזין", thinking: "מעבד נתונים", speaking: "מדבר", alert: "התראה",
 };
-const CAPTION = { idle: HINT, listening: "מאזין...", thinking: "מעבד נתונים..." };
+const CAPTION = { listening: "מאזין...", thinking: "מעבד נתונים..." };
 
 let api;
 let settings;
 let state = "idle";
 let turn = 0;
 let noticeTimer;
+let waking = false;
 
 const speech = new Speech(
   (text) => caption(text),
@@ -28,6 +30,8 @@ function caption(text, hint = false) {
   $("caption").classList.toggle("hint", hint);
 }
 
+const idleHint = () => (waking ? WAKE_HINT : HINT);
+
 function setState(next) {
   state = next;
   document.body.dataset.state = next;
@@ -35,7 +39,8 @@ function setState(next) {
   hud.setState(next);
   clearTimeout(noticeTimer);
   if (next !== "speaking") speech.stop();
-  if (CAPTION[next]) caption(CAPTION[next], true);
+  if (next === "idle") caption(idleHint(), true);
+  else if (CAPTION[next]) caption(CAPTION[next], true);
 }
 
 function addMessage(role, text) {
@@ -52,12 +57,17 @@ const handlers = {
   message: (event) => addMessage(event.role, event.text),
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
+  wake: () => speech.chime(),
+  wake_status: (event) => {
+    waking = event.active;
+    if (state === "idle" && $("caption").classList.contains("hint")) caption(idleHint(), true);
+  },
   speech_model: (event) => showSpeechModel(event),
   notice: (event) => {
     caption(event.text);
     noticeTimer = setTimeout(() => {
       if (state === "alert") api.cancel();
-      else if (state === "idle") caption(HINT, true);
+      else if (state === "idle") caption(idleHint(), true);
     }, 6000);
   },
 };

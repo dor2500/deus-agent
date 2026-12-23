@@ -9,6 +9,15 @@ from src import brain  # noqa: E402
 from src.audio import local_whisper  # noqa: E402
 from src.brain import local_cli, ollama  # noqa: E402
 from src.config import Config  # noqa: E402
+from tools import computer  # noqa: E402
+
+START_MENU = [
+    {"Name": "Google Chrome", "AppID": "Chrome"},
+    {"Name": "מחשבון", "AppID": "Microsoft.WindowsCalculator!App"},
+    {"Name": "Uninstall Google Chrome", "AppID": "x\\y.exe"},
+    {"Name": "Cleaner", "AppID": "C:\\app\\unins000.exe"},
+    {"Name": "Script", "AppID": "C:\\app\\run.cmd"},
+]
 
 
 @pytest.fixture(autouse=True)
@@ -17,8 +26,16 @@ def bare_computer(tmp_path, monkeypatch):
     monkeypatch.setenv("DEUS_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(local_cli, "find", lambda _provider: None)
     monkeypatch.setattr(ollama, "is_installed", lambda: False)
-    monkeypatch.setattr(local_whisper, "find", lambda: None)
+    monkeypatch.setattr(local_whisper, "find", lambda *_: None)
+    # No test may ever act on the real computer.
+    acts = []
+    monkeypatch.setattr(computer, "_open", lambda target: acts.append(("open", target)))
+    monkeypatch.setattr(computer, "_press", lambda key, times=1: acts.append(("press", key, times)))
+    monkeypatch.setattr(computer, "_windows", lambda: [])
+    monkeypatch.setattr(computer, "_read_start_menu", lambda: START_MENU)
+    monkeypatch.setattr(computer, "_apps", {})
     monkeypatch.setattr(brain, "_failed_at", {})
+    return acts
 
 
 @pytest.fixture

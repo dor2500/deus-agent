@@ -10,7 +10,7 @@ from tools import registry
 
 log = logging.getLogger(__name__)
 
-MAX_TOOL_ROUNDS = 5
+MAX_TOOL_ROUNDS = 4
 RETRY_SECONDS = 600
 _failed_at: dict[str, float] = {}
 
