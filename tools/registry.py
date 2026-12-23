@@ -71,6 +71,12 @@ def run(name: str, arguments: dict) -> tuple[str, bool]:
         return json.dumps({"error": "nothing else runs until the user approves or refuses"}), True
     log.info("Running tool %s", name)
     try:
+        from tools import screen
+
+        if name in screen.GUARDED and screen.current():
+            value = " ".join(str(v) for v in arguments.values())
+            return json.dumps(consent.ask(
+                screen.GUARDED[name].format(value), lambda: entry.function(**arguments))), False
         return json.dumps(entry.function(**arguments), ensure_ascii=False), False
     except Exception as exc:
         log.exception("Tool %s failed", name)

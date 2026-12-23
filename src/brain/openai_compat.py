@@ -6,7 +6,13 @@ from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError, post
 from src.persona import system_prompt
-from tools import registry
+from tools import registry, screen
+
+
+def _picture(seen: screen.Picture) -> dict:
+    return {"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:{seen.mime};base64,{seen.base64}"}},
+        {"type": "text", "text": screen.NOTE}]}
 
 
 def reply(
@@ -18,6 +24,9 @@ def reply(
     url = config["base_urls"][provider].rstrip("/") + "/chat/completions"
     messages = [{"role": "system", "content": system_prompt()}]
     messages += [{"role": m["role"], "content": m["content"]} for m in history]
+    seen = screen.current()
+    if seen:
+        messages.insert(-1, _picture(seen))
     declarations = [
         {
             "type": "function",
@@ -45,4 +54,7 @@ def reply(
                 arguments = None
             result, _ = registry.run(call["function"]["name"], arguments)
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
+        if screen.current() is not seen:
+            seen = screen.current()
+            messages.append(_picture(seen))
     raise DeusError("המשימה דרשה יותר מדי צעדים.")

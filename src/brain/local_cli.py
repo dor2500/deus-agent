@@ -17,7 +17,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.paths import data_dir
 from src.persona import system_prompt
-from tools import computer, consent, profile, registry
+from tools import computer, consent, profile, registry, screen
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +70,8 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None)
     if actions:
         installed = ", ".join(sorted(computer.apps()))[:MAX_APPS]
         head += f"\n\n{_PROTOCOL}{json.dumps(actions, ensure_ascii=False)}\nהתוכנות המותקנות: {installed}"
+    if screen.current():
+        head += f"\n\n{screen.NOTE}"
     tail = f"\n\nענה עכשיו כדאוס על דברי המשתמש:\n{question}"
     if results:
         done = json.dumps(results, ensure_ascii=False)[:MAX_RESULTS]
@@ -94,12 +96,20 @@ def _parse(answer: str) -> dict | None:
     return {"actions": actions[:MAX_ACTIONS], "say": str(request.get("say") or "")}
 
 
-def _command(provider: str, program: str, model: str, prompt: str, folder: Path) -> tuple[list[str], str]:
+def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
+             picture: Path | None = None) -> tuple[list[str], str]:
     """Return the command line and what to send to its standard input."""
     chosen = ["--model", model] if model else []
     if provider == "claude":
         persona = folder / "persona.txt"
         persona.write_text(system_prompt(), encoding="utf-8")
+        if picture:
+            # Pictures are accepted only as a structured message.
+            chosen += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+            seen = screen.current()
+            source = {"type": "base64", "media_type": seen.mime, "data": seen.base64}
+            prompt = json.dumps({"type": "user", "message": {"role": "user", "content": [
+                {"type": "image", "source": source}, {"type": "text", "text": prompt}]}}) + "\n"
         return [
             program, "-p", "--tools", "", "--system-prompt-file", str(persona),
             "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",
@@ -109,8 +119,10 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path)
     if provider == "codex":
         return [
             program, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
-            "-c", "model_reasoning_effort=low", *chosen, "-",
+            "-c", "model_reasoning_effort=low", *chosen, *(["--image", str(picture)] if picture else []), "-",
         ], full
+    if picture:
+        full += f"\n\nצילום המסך נמצא בקובץ {picture.name} בתיקייה הנוכחית. פתח אותו והסתכל בו לפני שתענה."
     return [
         program, "--sandbox", "--mode", "plan", "--disable-slash-commands", *chosen, "--print", full,
     ], ""
@@ -130,7 +142,12 @@ def _failure(provider: str, detail: str) -> DeusError:
 def _run(provider: str, program: str, model: str, prompt: str) -> str:
     folder = data_dir() / "workspace"
     folder.mkdir(exist_ok=True)
-    command, text = _command(provider, program, model, prompt, folder)
+    picture, seen = None, screen.current()
+    if seen:
+        picture = folder / ("screen.png" if seen.mime == "image/png" else "screen.jpg")
+        if provider != "claude":
+            picture.write_bytes(seen.data)
+    command, text = _command(provider, program, model, prompt, folder, picture)
     try:
         done = subprocess.run(
             command, input=text, cwd=folder, capture_output=True, timeout=TIMEOUT,
@@ -139,9 +156,26 @@ def _run(provider: str, program: str, model: str, prompt: str) -> str:
         raise DeusError(f"{NAMES[provider]} לא הגיב בזמן.", f"{provider}: timeout") from exc
     except OSError as exc:
         raise DeusError(f"לא ניתן להפעיל את {NAMES[provider]}.", f"{provider}: {exc}") from exc
+    finally:
+        if picture:
+            picture.unlink(missing_ok=True)
     if done.returncode or not done.stdout.strip():
         raise _failure(provider, f"exit {done.returncode} {done.stdout} {done.stderr}")
-    return done.stdout
+    return _result(done.stdout) if picture and provider == "claude" else done.stdout
+
+
+def _result(stream: str) -> str:
+    """The answer in a stream of JSON messages."""
+    for line in reversed(stream.splitlines()):
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(message, dict) and message.get("type") == "result":
+            if message.get("is_error") or not message.get("result"):
+                raise _failure("claude", str(message.get("result") or message.get("subtype")))
+            return message["result"]
+    raise _failure("claude", "no result in the stream")
 
 
 def reply(config: Config, history: list[dict], tools: list, provider: str) -> str:
@@ -163,7 +197,7 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
         request = _parse(answer)
         if request is None:
             return answer
-        failed = False
+        failed, seen = False, screen.current()
         for name, arguments in request["actions"]:
             text, broken = registry.run(name, arguments) if name in allowed else ('{"error": "unknown tool"}', True)
             outcome = json.loads(text)
@@ -171,6 +205,7 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
             results.append({"tool": name, "arguments": arguments, "result": outcome})
             if consent.question():
                 return consent.question()
-        if not failed:
+        # After looking, the picture still has to be answered.
+        if not failed and screen.current() is seen:
             return request["say"] or "בוצע."
     raise DeusError("המשימה דרשה יותר מדי צעדים.")

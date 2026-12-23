@@ -64,6 +64,7 @@ const handlers = {
     if (state === "idle" && $("caption").classList.contains("hint")) caption(idleHint(), true);
   },
   speech_model: (event) => showSpeechModel(event),
+  looking: () => { if (state === "thinking") caption("מסתכל על המסך...", true); },
   update: (event) => showUpdate(event),
   notice: (event) => {
     caption(event.text);

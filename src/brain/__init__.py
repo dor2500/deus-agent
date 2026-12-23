@@ -6,7 +6,7 @@ import time
 
 from src.config import API_PROVIDERS, CLI_PROVIDERS, Config
 from src.errors import DeusError
-from tools import consent, registry
+from tools import consent, registry, screen
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +52,14 @@ def _ask(provider: str, config: Config, history: list[dict]) -> str:
 
 def think(config: Config, history: list[dict]) -> str:
     """history is a list of {"role", "content"} that ends with the new user message."""
+    screen.begin(history[-1]["content"])
+    try:
+        return _think(config, history)
+    finally:
+        screen.forget()
+
+
+def _think(config: Config, history: list[dict]) -> str:
     provider = config["provider"]
     if provider != "auto":
         if provider in API_PROVIDERS and not config.api_key(provider):

@@ -19,7 +19,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.state import State
-from tools import consent, profile, registry
+from tools import consent, profile, registry, screen
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +34,7 @@ class Agent:
         profile.bind(config, memory)
         self.state = State.IDLE
         self._emit = emit
+        screen.on_look = lambda: emit("looking")
         self._lock = threading.RLock()
         self._turn = 0
         self._recorder: Recorder | None = None

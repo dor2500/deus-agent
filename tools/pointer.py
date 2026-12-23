@@ -1,7 +1,7 @@
 """The real mouse and keyboard.
 
 Controls are found by name through Windows UI Automation. What is on the screen
-is only compared here and is never returned to the AI. Anything that may delete,
+is only compared here and is never returned to the AI (looking is in screen.py). Anything that may delete,
 pay, send or run something waits for the user's spoken approval (see consent.py).
 """
 
@@ -39,6 +39,8 @@ _STYLES = ("רוק ישראלי", "פופ ישראלי", "מזרחית", "שיר
            "אלקטרוני", "היפ הופ", "פולק", "דיסקו", "אינדי", "לטיני")
 _PERIODS = ("שנות השישים והשבעים", "שנות השמונים", "שנות התשעים", "שנות האלפיים", "העשור האחרון")
 _LOAD_SECONDS = 15
+# Versions to avoid unless the user asked for one.
+_VERSIONS = re.compile(r"\b(?:re)?mix\b|\bcover\b|karaoke|instrumental|nightcore|slowed|sped up|\b8d\b|reaction|tutorial|קאבר|קריוקי|רמיקס")
 _WINDOW_SECONDS = 8
 
 _USER = ctypes.WinDLL("user32")
@@ -443,8 +445,21 @@ def _videos(window: int) -> list[Control]:
     return [c for c in _controls(window, links_only=True) if _is_video(c.link) and c.name]
 
 
-@tool("play_song", "Play one song or video: opens YouTube, moves the mouse to the first result and clicks "
-      "it. Give the exact song name and artist. When the user asks for a random song or for your choice, "
+def _best(videos: list[Control], song: str) -> Control:
+    """The top result, unless one just below it matches the requested name better."""
+    words = re.findall(r"\w{2,}", song.casefold())
+    asked = song.casefold()
+
+    def score(video: Control) -> int:
+        name = video.name.casefold()
+        other_version = {word for word in _VERSIONS.findall(name) if word not in asked}
+        return sum(word in name for word in words) - 2 * bool(other_version)
+
+    return max(videos[:8], key=score)
+
+
+@tool("play_song", "Play one song or video: opens YouTube, moves the mouse to the best result and clicks "
+      "it. Give the original song name and artist, not a translation. When the user asks for a random song or for your choice, "
       "pick a real, well-known one yourself that fits song_idea, different from songs already played in the conversation.",
       {"song_and_artist": {"type": "string"}}, action=True)
 def play_song(song_and_artist: str) -> dict:
@@ -466,9 +481,9 @@ def play_song(song_and_artist: str) -> dict:
                 continue
             time.sleep(0.6)  # Results shift while thumbnails load, so look again.
             videos = _videos(window[0])
-            error = _mouse(window[0], videos[0]) if videos else None
+            error = _mouse(window[0], _best(videos, song)) if videos else None
         if videos and not error:
-            return {"clicked_first_result_for": song}
+            return {"clicked_result_for": song}
         if error and "user" in error["error"]:
             return error
     return {"error": "YouTube search is open, but no result could be clicked"}

@@ -9,6 +9,7 @@ import requests
 from src.brain import openai_compat
 from src.config import Config
 from src.errors import DeusError
+from tools import screen
 
 
 def is_installed() -> bool:
@@ -45,4 +46,8 @@ def choose(models: list[dict], wanted: str) -> dict:
 def reply(config: Config, history: list[dict], tools: list) -> str:
     model = choose(_models(config), config["models"]["ollama"])
     usable = tools if "tools" in model.get("capabilities", ["tools"]) else []
+    if "vision" not in model.get("capabilities", ["vision"]):
+        if screen.current():
+            raise DeusError("המודל שב-Ollama לא יודע לראות תמונות. בחר מודל אחר בהגדרות.", "ollama: no vision")
+        usable = [t for t in usable if t.name != "look_at_screen"]
     return openai_compat.reply(config, history, usable, "ollama", model["name"])

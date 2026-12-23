@@ -34,5 +34,7 @@ def answer(text: str) -> str | None:
     if not waiting or time.monotonic() > waiting[2]:
         return None
     if words in _YES:
-        return "לא הצלחתי. החלון השתנה בינתיים." if "error" in waiting[1]() else "בוצע."
+        failed = "error" in waiting[1]()
+        # The action may need an approval of its own.
+        return question() or ("לא הצלחתי. החלון השתנה בינתיים." if failed else "בוצע.")
     return "ביטלתי." if words in _NO else None

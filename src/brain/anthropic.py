@@ -6,12 +6,20 @@ from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError, error_for_status
 from src.persona import system_prompt
-from tools import registry
+from tools import registry, screen
+
+
+def _picture(seen: screen.Picture) -> list[dict]:
+    source = {"type": "base64", "media_type": seen.mime, "data": seen.base64}
+    return [{"type": "image", "source": source}, {"type": "text", "text": screen.NOTE}]
 
 
 def reply(config: Config, history: list[dict], tools: list) -> str:
     client = Anthropic(api_key=config.api_key("anthropic"), timeout=90.0)
     messages = [{"role": m["role"], "content": m["content"]} for m in history]
+    seen = screen.current()
+    if seen:
+        messages[-1]["content"] = [*_picture(seen), {"type": "text", "text": messages[-1]["content"]}]
     declarations = [
         {"name": t.name, "description": t.description, "input_schema": t.schema} for t in tools
     ]
@@ -47,6 +55,9 @@ def reply(config: Config, history: list[dict], tools: list) -> str:
                             "is_error": failed,
                         }
                     )
+            if screen.current() is not seen:
+                seen = screen.current()
+                results += _picture(seen)
             messages.append({"role": "user", "content": results})
     except APIStatusError as exc:
         raise error_for_status(exc.status_code, exc.message) from exc
