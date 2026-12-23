@@ -4,17 +4,17 @@ JavaScript calls the public methods of Api. Python sends events through
 EventBus, whose single thread keeps them ordered.
 """
 
-import ctypes
 import json
 import logging
 import queue
 import socket
 import threading
-from ctypes import wintypes
 
+from native import MAC, voice
+from native import window as window_system
 from src import brain, updates
 from src.agent import Agent
-from src.audio import local_voice, local_whisper, models, stt, windows_voice
+from src.audio import local_voice, local_whisper, models, stt
 from src.audio.recorder import list_microphones
 from src.config import Config
 from src.errors import DeusError
@@ -25,8 +25,6 @@ log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1280, 720
 _UPDATE_CHECK_SECONDS = 6 * 60 * 60
-_TOPMOST, _NOT_TOPMOST = -1, -2
-_KEEP_PLACE = 0x0001 | 0x0002 | 0x0010  # Same size, same position, no activation.
 
 
 class EventBus:
@@ -118,7 +116,8 @@ class Api:
             "facts": self._memory.facts(),
             "local_speech": local_whisper.installed(),
             "missing_mb": models.missing_mb(),
-            "windows_voice": windows_voice.is_installed(),
+            "system_voice": voice.is_installed(),
+            "mac": MAC,
         }
 
     def download_speech(self) -> None:
@@ -224,11 +223,7 @@ class Api:
     # -- Window ------------------------------------------------------------
 
     def set_on_top(self, enabled: bool) -> None:
-        # pywebview changes this from the wrong thread while holding the Python
-        # lock, and the window freezes. A direct call releases the lock.
-        handle = wintypes.HWND(self._window.native.Handle.ToInt64())
-        ctypes.windll.user32.SetWindowPos(
-            handle, wintypes.HWND(_TOPMOST if enabled else _NOT_TOPMOST), 0, 0, 0, 0, _KEEP_PLACE)
+        window_system.set_on_top(self._window, bool(enabled))
         self._config.update({"always_on_top": bool(enabled)})
 
     def minimize(self) -> None:

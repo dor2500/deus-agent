@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from native import apps
 from src import brain, shortcuts
 from src.audio.recorder import BLOCK, RATE
 from src.audio.wake import PhraseDetector, is_phrase, strip_phrase
@@ -55,7 +56,7 @@ def test_detector_checks_each_utterance_once():
 
 def test_app_opens_by_start_menu_entry_only(bare_computer):
     assert registry.run("open_app", {"name": "chrome"}) == ('{"opened": "Google Chrome"}', False)
-    assert bare_computer == [("open", "shell:AppsFolder\\Chrome")]
+    assert bare_computer == [("open", apps.app_target("Chrome"))]
     for name in ("Uninstall Google Chrome x", "Cleaner", "Script", r"C:\Windows\System32\cmd.exe", ""):
         assert "error" in json.loads(registry.run("open_app", {"name": name})[0])
     assert len(bare_computer) == 1
@@ -78,11 +79,11 @@ def test_file_search_skips_programs(bare_computer, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("text, target", [
-    ("תפתח לי מחשבון.", "shell:AppsFolder\\Microsoft.WindowsCalculator!App"),
-    ("פתח את המחשבון בבקשה", "shell:AppsFolder\\Microsoft.WindowsCalculator!App"),
-    ("תפתח לי את כרום", "shell:AppsFolder\\Chrome"),
+    ("תפתח לי מחשבון.", apps.app_target("Microsoft.WindowsCalculator!App")),
+    ("פתח את המחשבון בבקשה", apps.app_target("Microsoft.WindowsCalculator!App")),
+    ("תפתח לי את כרום", apps.app_target("Chrome")),
     ("תפתח את יוטיוב", "https://www.youtube.com"),
-    ("תפתח את תיקיית ההורדות", "shell:Downloads"),
+    ("תפתח את תיקיית ההורדות", apps.FOLDERS["downloads"]),
 ])
 def test_simple_commands_run_at_once(text, target, bare_computer):
     assert shortcuts.run(text).startswith("פותח")
@@ -118,7 +119,7 @@ def request(tool, **arguments):
 def test_spoken_request_becomes_an_action(config, monkeypatch, bare_computer):
     prompts = scripted_cli(monkeypatch, "```json\n" + request("open_app", name="Google Chrome") + "\n```")
     assert brain.think(config, HISTORY) == "פתחתי."
-    assert bare_computer == [("open", "shell:AppsFolder\\Chrome")]
+    assert bare_computer == [("open", apps.app_target("Chrome"))]
     assert "מחשבון" in prompts[0] and "Uninstall" not in prompts[0]
 
 

@@ -5,7 +5,7 @@ import pytest
 
 from src import brain
 from src.audio import stt
-from src.brain import anthropic, gemini, local_cli, ollama, openai_compat
+from src.brain import anthropic, gemini, ollama, openai_compat
 from src.errors import DeusError
 from tools import registry
 

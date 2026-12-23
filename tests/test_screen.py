@@ -14,7 +14,7 @@ PICTURE = screen.Picture(b"pixels", "image/png")
 def eyes(monkeypatch):
     looks = []
     monkeypatch.setattr(screen, "_monitors", lambda _w: ("front", ["second"]))
-    monkeypatch.setattr(screen, "_capture", lambda box: looks.append(box) or PICTURE)
+    monkeypatch.setattr(screen, "_capture", lambda box: looks.append(box) or (PICTURE.data, PICTURE.mime))
     monkeypatch.setattr(screen, "_picture", None)
     monkeypatch.setattr(screen, "on_look", lambda: None)
     registry.load_all()

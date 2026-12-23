@@ -4,6 +4,8 @@ import os
 import sys
 from pathlib import Path
 
+from native import MAC, apps
+
 
 def resource_root() -> Path:
     """Folder holding ui/ and assets/ (PyInstaller unpack dir when frozen)."""
@@ -20,9 +22,9 @@ def data_dir() -> Path:
     override = os.environ.get("DEUS_HOME")
     if override:
         folder = Path(override)
-    elif getattr(sys, "frozen", False) and (Path(sys.executable).parent / "config.json").exists():
+    elif not MAC and getattr(sys, "frozen", False) and (Path(sys.executable).parent / "config.json").exists():
         folder = Path(sys.executable).parent
     else:
-        folder = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "DEUS"
+        folder = apps.data_folder()
     folder.mkdir(parents=True, exist_ok=True)
     return folder

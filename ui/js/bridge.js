@@ -5,7 +5,7 @@ const mockSettings = {
   provider: "auto", stt_provider: "auto", speaker: "david", volume: 0.85,
   speech_rate: 0, metallic: false, wake_word: true, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], microphone: "", always_on_top: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
-  local_speech: true, missing_mb: 0, windows_voice: true,
+  local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
   base_urls: { openai: "https://api.openai.com/v1", ollama: "http://localhost:11434/v1" },
   has_key: { gemini: true, openai: false, anthropic: false },

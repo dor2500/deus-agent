@@ -69,7 +69,7 @@ export function setupSettings(api, getSettings, apply) {
     const names = await api.get_microphones();
     if (settings.microphone && !names.includes(settings.microphone)) names.push(settings.microphone);
     field.microphone.replaceChildren(
-      new Option("ברירת המחדל של Windows", ""), ...names.map((name) => new Option(name, name)));
+      new Option(`ברירת המחדל של ${settings.mac ? "Mac" : "Windows"}`, ""), ...names.map((name) => new Option(name, name)));
     field.microphone.value = settings.microphone;
     dialog.showModal();
   });

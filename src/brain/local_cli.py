@@ -12,6 +12,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from native import apps
 from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError
@@ -29,21 +30,17 @@ MAX_RESULTS = 3000
 MAX_ACTIONS = 5
 NAMES = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}
 _PROGRAMS = {"claude": "claude", "antigravity": "agy", "codex": "codex"}
-# Default install folders, for when PATH was changed after sign-in.
-_FOLDERS = (
-    r"%USERPROFILE%\.local\bin",
-    r"%LOCALAPPDATA%\agy\bin",
-    r"%LOCALAPPDATA%\Programs\OpenAI\Codex\bin",
-    r"%APPDATA%\npm",
-)
 _QUOTA = ("quota", "usage limit", "hit your", "limit reached", "resource_exhausted", "credit", "rate limit")
 _SIGN_IN = ("log in", "login", "logged in", "sign in", "unauthorized", "authenticat", "401")
 
 
 def find(provider: str) -> str | None:
-    folders = [os.path.expandvars(folder) for folder in _FOLDERS]
-    path = os.pathsep.join([os.environ.get("PATH", ""), *folders])
-    return shutil.which(_PROGRAMS[provider], path=path)
+    return shutil.which(_PROGRAMS[provider], path=_search_path())
+
+
+def _search_path() -> str:
+    folders = [os.path.expanduser(os.path.expandvars(folder)) for folder in apps.AI_FOLDERS]
+    return os.pathsep.join([os.environ.get("PATH", ""), *folders])
 
 
 _PROTOCOL = """\
@@ -151,7 +148,9 @@ def _run(provider: str, program: str, model: str, prompt: str) -> str:
     try:
         done = subprocess.run(
             command, input=text, cwd=folder, capture_output=True, timeout=TIMEOUT,
-            encoding="utf-8", errors="replace", creationflags=subprocess.CREATE_NO_WINDOW)
+            encoding="utf-8", errors="replace",
+            # A Mac app starts with a short PATH, and some of these tools need node from it.
+            env=os.environ | {"PATH": _search_path()}, **apps.QUIET)
     except subprocess.TimeoutExpired as exc:
         raise DeusError(f"{NAMES[provider]} לא הגיב בזמן.", f"{provider}: timeout") from exc
     except OSError as exc:

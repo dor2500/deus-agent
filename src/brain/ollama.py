@@ -1,11 +1,10 @@
 """Local models through Ollama's OpenAI-compatible endpoint."""
 
-import os
 import shutil
-from pathlib import Path
 
 import requests
 
+from native import apps
 from src.brain import openai_compat
 from src.config import Config
 from src.errors import DeusError
@@ -13,8 +12,7 @@ from tools import screen
 
 
 def is_installed() -> bool:
-    folder = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama"
-    return bool(shutil.which("ollama")) or (folder / "ollama.exe").exists()
+    return bool(shutil.which("ollama")) or apps.has_ollama()
 
 
 def _models(config: Config) -> list[dict]:

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from native import MAC, apps, hands
 from src import brain, shortcuts
 from tools import computer, consent, pointer, registry
 
@@ -76,8 +77,12 @@ def test_command_windows_need_approval(screen):
 
 
 @pytest.mark.parametrize("keys, at_once", [
-    ("Ctrl+C", True), ("shift+ctrl+t", True), ("f5", True),
-    ("enter", False), ("delete", False), ("win+r", False), ("alt+f4", False), ("ctrl+enter", False)])
+    ("esc", True), ("enter", False), ("delete", False), *([
+        ("Cmd+C", True), ("shift+cmd+t", True), ("command+v", True), ("cmd+q", False), ("cmd+enter", False),
+        ("cmd+backspace", False),
+    ] if MAC else [
+        ("Ctrl+C", True), ("shift+ctrl+t", True), ("f5", True), ("win+r", False), ("alt+f4", False),
+        ("ctrl+enter", False)])])
 def test_keys(screen, keys, at_once):
     pointer.press_keys(keys)
     assert bool(screen[0]) is at_once and bool(consent.question()) is not at_once
@@ -114,15 +119,16 @@ def test_question_replaces_what_the_ai_said(screen, config, monkeypatch):
     assert screen[0] == []
 
 
+@pytest.mark.skipif(MAC, reason="Zen's small window is handled on Windows")
 @pytest.mark.parametrize("name, tab, plain", [
     ("zen.exe", True, []), ("zen.exe", False, ["https://example.com"]), ("chrome.exe", True, ["https://example.com"])])
 def test_links_open_in_the_default_browser(monkeypatch, name, tab, plain):
     opened, tabs = [], []
-    monkeypatch.setattr(computer, "_default_browser", lambda: Path(name))
-    monkeypatch.setattr(pointer, "open_zen_tab", lambda url: tabs.append(url) or tab)
-    monkeypatch.setattr(computer.os, "startfile", opened.append)
-    computer._start("https://example.com")
-    computer._start("shell:Desktop")
+    monkeypatch.setattr(apps, "_default_browser", lambda: Path(name))
+    monkeypatch.setattr(hands, "open_zen_tab", lambda url: tabs.append(url) or tab)
+    monkeypatch.setattr(apps.os, "startfile", opened.append, raising=False)
+    apps.start("https://example.com")
+    apps.start("shell:Desktop")
     assert opened == [*plain, "shell:Desktop"]
     assert tabs == (["https://example.com"] if name == "zen.exe" else [])
 

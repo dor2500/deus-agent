@@ -9,15 +9,16 @@ import aiohttp
 import edge_tts
 from edge_tts.exceptions import EdgeTTSException
 
-from src.audio import local_voice, windows_voice
-from src.config import LOCAL_VOICES, ONLINE_VOICES, WINDOWS_VOICE, Config
+from native import MAC, voice
+from src.audio import local_voice
+from src.config import LOCAL_VOICES, ONLINE_VOICES, SYSTEM_VOICE, Config
 from src.errors import DeusError
 
 log = logging.getLogger(__name__)
 
 HEDGE_SECONDS = 2.5
 GIVE_UP_SECONDS = 5.5
-# After a failure, stay on the Windows voice for a while instead of mixing voices.
+# After a failure, stay on the system voice for a while instead of mixing voices.
 PAUSE_SECONDS = 60
 _online_again_at = 0.0
 _MARKUP = re.compile(r"[*_`#>|~]+")
@@ -69,7 +70,7 @@ async def _hedged(*args: str) -> bytes:
 
 
 def synthesize(config: Config, text: str) -> bytes:
-    """Return MP3 or WAV bytes: local voice first, then online, then Windows."""
+    """Return MP3 or WAV bytes: local voice first, then online, then the system's own."""
     global _online_again_at
     speaker, rate = config["speaker"], config["speech_rate"]
     if speaker in LOCAL_VOICES:
@@ -79,18 +80,18 @@ def synthesize(config: Config, text: str) -> bytes:
             except Exception:
                 log.exception("Local voice failed")
         speaker = ONLINE_VOICES[0]
-    if speaker == WINDOWS_VOICE or time.monotonic() < _online_again_at:
-        audio = windows_voice.synthesize(text, round(rate / 10))
+    if speaker == SYSTEM_VOICE or time.monotonic() < _online_again_at:
+        audio = voice.synthesize(text, round(rate / 10))
         if audio:
             return audio
-        if speaker == WINDOWS_VOICE:
-            raise DeusError("ב-Windows לא מותקן קול עברי. בחר קול אחר בתחתית החלון.")
+        if speaker == SYSTEM_VOICE:
+            raise DeusError(f"ב-{'Mac' if MAC else 'Windows'} לא מותקן קול עברי. בחר קול אחר בתחתית החלון.")
     try:
         return asyncio.run(
             asyncio.wait_for(_hedged(text, speaker, f"{rate:+d}%", "+0Hz"), GIVE_UP_SECONDS))
     except (EdgeTTSException, aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
         log.warning("Online voice failed: %r", exc)
-        audio = windows_voice.synthesize(text, round(rate / 10))
+        audio = voice.synthesize(text, round(rate / 10))
         if audio:
             _online_again_at = time.monotonic() + PAUSE_SECONDS
             return audio

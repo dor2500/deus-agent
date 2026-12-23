@@ -1,23 +1,20 @@
 """Programs, sites, files and sound. The mouse and keyboard are in pointer.py.
 
 Nothing here runs a command line, deletes, installs or shuts down. Programs are
-opened only by their Start menu entry, never by a path the model supplies.
+opened only by their entry in the list of installed programs, never by a path the model supplies.
 """
 
-import ctypes
-import json
 import logging
 import os
 import re
 import subprocess
 import threading
 import time
-import winreg
-from ctypes import wintypes
 from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from native import apps as system
 from tools.registry import tool
 
 log = logging.getLogger(__name__)
@@ -25,18 +22,9 @@ log = logging.getLogger(__name__)
 # Start menu entries that are not programs, or that would remove one.
 _SKIP_NAME = re.compile(r"uninst|unins\d|remove|הסר|\bhelp\b|read ?me|documentation|manual|release notes", re.I)
 _SKIP_TARGET = re.compile(r"unins|\.(chm|html?|txt|url|pdf|rtf|cmd|bat|ps1|vbs)$|^https?:", re.I)
-_LIST_APPS = (
-    "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
-    "ConvertTo-Json -Compress @(Get-StartApps | Select-Object Name,AppID)"
-)
 _REFRESH_SECONDS = 600
 
-FOLDERS = {
-    "desktop": "shell:Desktop", "downloads": "shell:Downloads", "documents": "shell:Personal",
-    "pictures": "shell:My Pictures", "music": "shell:My Music", "videos": "shell:My Video",
-    "recycle_bin": "shell:RecycleBinFolder", "this_pc": "shell:MyComputerFolder",
-}
-_SEARCHED = ("Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos")
+_SEARCHED = ("Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos", "Movies")
 # Only files that open in a viewer or editor. Never programs, scripts or shortcuts.
 _DOCUMENTS = {
     ".pdf", ".txt", ".md", ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx",
@@ -44,13 +32,6 @@ _DOCUMENTS = {
     ".mp3", ".wav", ".flac", ".m4a", ".ogg", ".mp4", ".mkv", ".mov", ".avi", ".webm", ".zip",
 }
 _SEARCH_SECONDS = 4
-_KEYS = {
-    "up": 0xAF, "down": 0xAE, "mute": 0xAD,
-    "play_pause": 0xB3, "next": 0xB0, "previous": 0xB1, "stop": 0xB2,
-}
-_WM_CLOSE = 0x0010
-_BROWSER_CHOICE = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice"
-_OWN_PROCESS = os.getpid()
 
 _apps: dict[str, str] = {}
 _apps_at = 0.0
@@ -61,28 +42,12 @@ opened_at = 0.0
 top_before_open: tuple[int, str] | None = None
 
 
-def _default_browser() -> Path | None:
-    """Program file of the browser that the user chose in Windows."""
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _BROWSER_CHOICE) as key:
-            kind = winreg.QueryValueEx(key, "ProgId")[0]
-        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, kind + r"\shell\open\command") as key:
-            command = winreg.QueryValueEx(key, "")[0]
-    except OSError:
-        return None
-    program = re.match(r'"([^"]+\.exe)"|(\S+\.exe)', command, re.I)
-    path = Path(program[1] or program[2]) if program else None
-    return path if path and path.is_file() else None
-
-
-def _start(target: str) -> None:
-    browser = _default_browser() if target.startswith(("http://", "https://")) else None
-    if browser and browser.stem.casefold() == "zen":
-        from tools import pointer
-
-        if pointer.open_zen_tab(target):
-            return
-    os.startfile(target)
+_start = system.start
+_windows = system.windows
+_closable = system.closable
+_read_start_menu = system.installed
+_media = system.media
+_set_volume = system.set_volume
 
 
 def _open(target: str) -> None:
@@ -92,21 +57,8 @@ def _open(target: str) -> None:
     opened_at = time.monotonic()
 
 
-def _press(key: int, times: int = 1) -> None:
-    for _ in range(times):
-        ctypes.windll.user32.keybd_event(key, 0, 0, 0)
-        ctypes.windll.user32.keybd_event(key, 0, 2, 0)
-
-
-def _read_start_menu() -> list[dict]:
-    done = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _LIST_APPS],
-        capture_output=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
-    return json.loads(done.stdout.decode("utf-8-sig", "replace"))
-
-
 def apps() -> dict[str, str]:
-    """Openable programs as {name: Start menu id}."""
+    """Openable programs as {name: identifier}."""
     global _apps, _apps_at
     with _apps_lock:
         if not _apps or time.monotonic() - _apps_at > _REFRESH_SECONDS:
@@ -148,7 +100,7 @@ def open_app(name: str) -> dict:
     match = _match(name, list(available))
     if not match:
         return {"error": f"no installed program matches {name!r}", "installed": sorted(available)}
-    _open("shell:AppsFolder\\" + available[match])
+    _open(system.app_target(available[match]))
     return {"opened": match}
 
 
@@ -166,12 +118,12 @@ def open_website(url: str) -> dict:
     return {"opened": url}
 
 
-@tool("open_folder", "Open one of the user's standard folders in File Explorer.",
-      {"folder": {"type": "string", "enum": list(FOLDERS)}}, action=True)
+@tool("open_folder", "Open one of the user's standard folders in the file manager.",
+      {"folder": {"type": "string", "enum": list(system.FOLDERS)}}, action=True)
 def open_folder(folder: str) -> dict:
-    if folder not in FOLDERS:
-        return {"error": "unknown folder", "folders": list(FOLDERS)}
-    _open(FOLDERS[folder])
+    if folder not in system.FOLDERS:
+        return {"error": "unknown folder", "folders": list(system.FOLDERS)}
+    _open(system.FOLDERS[folder])
     return {"opened": folder}
 
 
@@ -209,49 +161,18 @@ def open_file(name_contains: str) -> dict:
       {"percent": {"type": "integer"}}, action=True)
 def set_volume(percent: int) -> dict:
     percent = min(100, max(0, int(percent)))
-    # Each key press moves the volume by two percent.
-    _press(_KEYS["down"], 50)
-    _press(_KEYS["up"], round(percent / 2))
+    _set_volume(percent)
     return {"volume": percent}
 
 
 @tool("media_control", "Make the sound a little louder (up) or quieter (down), toggle mute, or control "
       "whatever music or video is playing.",
-      {"command": {"type": "string", "enum": list(_KEYS)}}, action=True)
+      {"command": {"type": "string", "enum": list(system.MEDIA_KEYS)}}, action=True)
 def media_control(command: str) -> dict:
-    if command not in _KEYS:
-        return {"error": "unknown command", "commands": list(_KEYS)}
-    _press(_KEYS[command], 5 if command in ("up", "down") else 1)
+    if command not in system.MEDIA_KEYS:
+        return {"error": "unknown command", "commands": list(system.MEDIA_KEYS)}
+    _media(command)
     return {"done": command}
-
-
-def _windows() -> list[tuple[int, str, str]]:
-    """Visible windows as (handle, title, program), without DEUS itself."""
-    user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
-    kernel.OpenProcess.restype = wintypes.HANDLE
-    result = []
-
-    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def visit(handle, _):
-        title = ctypes.create_unicode_buffer(300)
-        if user.IsWindowVisible(handle) and user.GetWindowTextW(handle, title, 300):
-            process = wintypes.DWORD()
-            user.GetWindowThreadProcessId(handle, ctypes.byref(process))
-            path, size = ctypes.create_unicode_buffer(600), wintypes.DWORD(600)
-            opened = wintypes.HANDLE(kernel.OpenProcess(0x1000, False, process.value))
-            if opened:
-                kernel.QueryFullProcessImageNameW(opened, 0, path, ctypes.byref(size))
-                kernel.CloseHandle(opened)
-            if process.value != _OWN_PROCESS and title.value != "Program Manager":
-                program = Path(path.value).stem
-                # Store apps share one host process, so their title is the name.
-                if program == "ApplicationFrameHost":
-                    program = title.value
-                result.append((handle, title.value, program))
-        return True
-
-    user.EnumWindows(visit, 0)
-    return result
 
 
 @tool("close_app", "Close a program's windows politely, so it can still ask to save. Use its name "
@@ -261,15 +182,14 @@ def close_app(name: str) -> dict:
     wanted = name.strip().casefold()
     if len(wanted) < 2:
         return {"error": "a program name is needed"}
-    windows = _windows()
+    windows = _closable()
     # Titles end with the program name; earlier parts are documents and pages.
     chosen = [w for w in windows if w[2].casefold() in (wanted, wanted.replace(" ", ""))
               or re.split(r" [-–—] ", w[1])[-1].strip(" \u200e\u200f").casefold() == wanted
               or (w[2] and w[2].casefold() in wanted.split())]
     if not chosen:
         return {"error": "no open window matches", "open_programs": sorted({w[2] for w in windows if w[2]})}
-    for handle, _, _ in chosen:
-        ctypes.windll.user32.PostMessageW(wintypes.HWND(handle), _WM_CLOSE, 0, 0)
+    system.close([handle for handle, _, _ in chosen])
     return {"asked_to_close": sorted({w[2] or w[1] for w in chosen}), "windows": len(chosen)}
 
 
@@ -277,13 +197,9 @@ def close_app(name: str) -> dict:
       {"command": {"type": "string", "enum": ["show_desktop", "lock"]}}, action=True)
 def control_desktop(command: str) -> dict:
     if command == "lock":
-        ctypes.windll.user32.LockWorkStation()
+        system.lock()
     elif command == "show_desktop":
-        user = ctypes.windll.user32
-        user.keybd_event(0x5B, 0, 0, 0)
-        user.keybd_event(0x44, 0, 0, 0)
-        user.keybd_event(0x44, 0, 2, 0)
-        user.keybd_event(0x5B, 0, 2, 0)
+        system.show_desktop()
     else:
         return {"error": "unknown command"}
     return {"done": command}

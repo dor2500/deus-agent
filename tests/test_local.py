@@ -8,8 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from src import brain
+from native import voice
 from src import downloads
-from src.audio import local_voice, local_whisper, models, stt, tts, windows_voice
+from src.audio import local_voice, local_whisper, models, stt, tts
 from src.brain import local_cli, ollama
 from src.config import Config
 from src.errors import DeusError
@@ -109,7 +110,7 @@ def test_missing_speech_model_is_reported_before_recording(config):
         stt.check(config)
 
 
-def test_windows_voice_takes_over_for_a_while(config, monkeypatch):
+def test_system_voice_takes_over_for_a_while(config, monkeypatch):
     calls = []
 
     async def broken(*_args):
@@ -118,7 +119,7 @@ def test_windows_voice_takes_over_for_a_while(config, monkeypatch):
 
     monkeypatch.setattr(tts, "_online_again_at", 0.0)
     monkeypatch.setattr(tts, "_hedged", broken)
-    monkeypatch.setattr(windows_voice, "synthesize", lambda _text, _rate: b"wav")
+    monkeypatch.setattr(voice, "synthesize", lambda _text, _rate: b"wav")
     assert tts.synthesize(config, "שלום") == b"wav"
     assert tts.synthesize(config, "שלום") == b"wav"
     assert len(calls) == 1

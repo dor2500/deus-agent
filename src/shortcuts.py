@@ -7,6 +7,7 @@ including a request with two parts, goes to the AI.
 import json
 import re
 
+from native import MAC
 from tools import computer, consent, registry
 
 _OPEN = re.compile(r"^(?:בבקשה )?(?:ת?פתחי?|ת?פעילי?|הפעל|הפעילי?|תריץ|הרץ)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
@@ -14,7 +15,7 @@ _CLICK = re.compile(r"^(?:בבקשה )?(?:ת?לח(?:ץ|צי)|תקליקי?)(?: �
 _SCROLLS = {"תגלול למטה": "down", "גלול למטה": "down", "תגלול למעלה": "up", "גלול למעלה": "up"}
 _CLOSE = re.compile(r"^(?:בבקשה )?(?:ת?סגור|סגרי)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
 
-# Spoken Hebrew names to names in the Start menu.
+# Spoken Hebrew names to names of installed programs.
 _APPS = {
     "כרום": "Google Chrome", "גוגל כרום": "Google Chrome", "אדג'": "Microsoft Edge",
     "פיירפוקס": "Firefox", "וורד": "Word", "אקסל": "Excel", "פאוורפוינט": "PowerPoint",
@@ -22,6 +23,12 @@ _APPS = {
     "טלגרם": "Telegram", "וואטסאפ": "WhatsApp", "ווטסאפ": "WhatsApp",
     "צייר": "Paint", "סייר הקבצים": "File Explorer",
 }
+if MAC:
+    _APPS |= {
+        "וורד": "Microsoft Word", "אקסל": "Microsoft Excel", "פאוורפוינט": "Microsoft PowerPoint",
+        "אאוטלוק": "Microsoft Outlook", "ספארי": "Safari", "מחשבון": "Calculator", "פתקים": "Notes",
+        "לוח שנה": "Calendar", "מפות": "Maps", "הגדרות": "System Settings", "פיינדר": "Finder",
+    }
 _SITES = {
     "יוטיוב": "https://www.youtube.com", "גוגל": "https://www.google.com",
     "ג'ימייל": "https://mail.google.com", "פייסבוק": "https://www.facebook.com",

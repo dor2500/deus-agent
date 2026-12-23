@@ -85,7 +85,9 @@ function applySettings(next) {
   speech.setMetallic(next.metallic);
   $("pin").setAttribute("aria-pressed", next.always_on_top);
   $("model").title = next.models[next.provider] || next.provider;
-  $("voice").querySelector("[value=windows]").hidden = !next.windows_voice;
+  const systemVoice = $("voice").querySelector("[value=windows]");
+  systemVoice.hidden = !next.system_voice;
+  if (next.mac) systemVoice.textContent = "קול: Mac";
   $("access").textContent = `${next.ready ? "גישה מאושרת" : "לא נמצאה בינה"} • הצפנה פעילה`;
 }
 

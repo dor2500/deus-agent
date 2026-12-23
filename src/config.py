@@ -7,7 +7,7 @@ import os
 import threading
 from pathlib import Path
 
-from src import secrets_store
+from native import secrets
 
 log = logging.getLogger(__name__)
 
@@ -15,10 +15,10 @@ CLI_PROVIDERS = ("claude", "antigravity", "codex")
 API_PROVIDERS = ("gemini", "openai", "anthropic")
 PROVIDERS = ("auto", *CLI_PROVIDERS, "ollama", *API_PROVIDERS)
 STT_PROVIDERS = ("auto", "local", "gemini", "openai")
-WINDOWS_VOICE = "windows"
+SYSTEM_VOICE = "windows"
 LOCAL_VOICES = ("david", "adam", "michael", "noa")
 ONLINE_VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural")
-VOICES = (*LOCAL_VOICES, *ONLINE_VOICES, WINDOWS_VOICE)
+VOICES = (*LOCAL_VOICES, *ONLINE_VOICES, SYSTEM_VOICE)
 
 DEFAULTS = {
     "provider": "auto",
@@ -105,12 +105,12 @@ class Config:
                 return
             keys = stored.get("api_keys")
             has_plain = isinstance(keys, dict) and any(
-                isinstance(v, str) and v and not v.startswith(secrets_store.PREFIX)
+                isinstance(v, str) and v and not v.startswith(secrets.PREFIX)
                 for v in keys.values()
             )
             self._data = _merge(self._data, stored)
             for name, value in self._data["api_keys"].items():
-                self._data["api_keys"][name] = secrets_store.decrypt(value)
+                self._data["api_keys"][name] = secrets.decrypt(value)
             # Version 1.0 always stored a provider, even before a key was entered.
             chosen = self._data["provider"]
             if chosen in API_PROVIDERS and not self.api_key(chosen):
@@ -132,7 +132,7 @@ class Config:
 
     def _save(self) -> None:
         stored = copy.deepcopy(self._data)
-        stored["api_keys"] = {k: secrets_store.encrypt(v) for k, v in stored["api_keys"].items()}
+        stored["api_keys"] = {k: secrets.encrypt(v) for k, v in stored["api_keys"].items()}
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(stored, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temporary, self.path)

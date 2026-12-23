@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from native import MAC, window
 from src import updates
 from src.bridge import Api
 from src.errors import DeusError
@@ -12,7 +13,7 @@ DIGEST = "a" * 64
 
 
 def release(tag="v99.0.0", **changes):
-    asset = {"name": "DEUS-setup.exe", "size": 200, "digest": "sha256:" + DIGEST,
+    asset = {"name": window.SETUP, "size": 200, "digest": "sha256:" + DIGEST,
              "browser_download_url": f"https://github.com/dor2500/deus-agent/releases/download/{tag}/DEUS-setup.exe"}
     return {"tag_name": tag, "assets": [{"name": "DEUS.exe"}, asset | changes]}
 
@@ -56,6 +57,7 @@ def test_bad_answers_are_explained(published, answer):
         updates.find()
 
 
+@pytest.mark.skipif(MAC, reason="Windows installer")
 def test_installer_does_not_inherit_the_unpacked_copy(monkeypatch, tmp_path):
     started = []
     monkeypatch.setenv("_PYI_ARCHIVE_FILE", "x")
@@ -91,7 +93,7 @@ def test_update_downloads_installs_and_closes(api, monkeypatch, tmp_path):
     monkeypatch.setattr(updates, "start_installer", ran.append)
     api._install_update()
     assert [e["percent"] for e in events] == [0, 50, 99, 100]
-    assert ran[0].name == "DEUS-setup-99.0.0.exe" and closed
+    assert ran[0].name == f"99.0.0-{window.SETUP}" and closed
 
 
 def test_failed_update_keeps_deus_open(api, monkeypatch):

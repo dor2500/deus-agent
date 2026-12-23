@@ -1,11 +1,9 @@
 """Updates DEUS from the releases published on GitHub."""
 
-import ctypes
 import logging
 import os
 import re
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +11,7 @@ from typing import Callable
 
 import requests
 
+from native import window
 from src import downloads
 from src.errors import DeusError
 from src.paths import data_dir, resource_root
@@ -22,7 +21,6 @@ log = logging.getLogger(__name__)
 PAGE = "https://github.com/dor2500/deus-agent/releases/latest"
 _API = "https://api.github.com/repos/dor2500/deus-agent/releases/latest"
 _FILES = "https://github.com/dor2500/deus-agent/releases/download/"
-_SETUP = "DEUS-setup.exe"
 
 
 @dataclass(frozen=True)
@@ -53,7 +51,7 @@ def find() -> Release | None:
         version = re.fullmatch(r"v?(\d+(?:\.\d+){1,3})", release["tag_name"])[1]
         if _parts(version) <= _parts(current()):
             return None
-        setup = next(asset for asset in release["assets"] if asset["name"] == _SETUP)
+        setup = next(asset for asset in release["assets"] if asset["name"] == window.SETUP)
         url, size = setup["browser_download_url"], int(setup["size"])
         sha256 = re.fullmatch(r"sha256:([0-9a-f]{64})", setup["digest"])[1]
     except requests.RequestException as exc:
@@ -67,8 +65,8 @@ def find() -> Release | None:
 
 
 def is_installed() -> bool:
-    """Whether the installer put this copy here. A portable file cannot be replaced by it."""
-    return bool(getattr(sys, "frozen", False)) and Path(sys.executable).with_name("unins000.exe").exists()
+    """Whether this copy can replace itself."""
+    return bool(getattr(sys, "frozen", False)) and window.is_installed(Path(sys.executable))
 
 
 def _folder() -> Path:
@@ -80,7 +78,7 @@ def clean_up() -> None:
 
 
 def download(release: Release, on_percent: Callable[[int], None]) -> Path:
-    target = _folder() / f"DEUS-setup-{release.version}.exe"
+    target = _folder() / f"{release.version}-{window.SETUP}"
     shown = -1
 
     def report(have: int) -> None:
@@ -98,13 +96,12 @@ def download(release: Release, on_percent: Callable[[int], None]) -> Path:
 
 
 def start_installer(setup: Path) -> None:
-    """Start the installer, which waits for DEUS to close and then opens the new copy."""
-    # PyInstaller marks its child processes. With the marks, the new DEUS.exe
+    """Start what replaces DEUS once it closes, and then opens the new copy."""
+    # PyInstaller marks its child processes. With the marks, the new DEUS
     # would look for its files in the folder of this one, which is about to go.
     environment = {name: value for name, value in os.environ.items()
                    if not name.upper().startswith(("_PYI", "_MEI"))}
-    ctypes.windll.kernel32.SetDllDirectoryW(None)
     try:
-        subprocess.Popen([str(setup), "/SILENT", "/NORESTART", "/UPDATE=1"], env=environment, cwd=setup.parent)
+        window.start_update(setup, environment, Path(sys.executable))
     except OSError as exc:
         raise DeusError("לא הצלחתי להפעיל את ההתקנה.", repr(exc)) from exc

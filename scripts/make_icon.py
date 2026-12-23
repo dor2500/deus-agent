@@ -30,6 +30,17 @@ def installer_art(width: int, height: int, eye: int) -> Image.Image:
     return image
 
 
+def mac_icon() -> Image.Image:
+    """The eye on a dark rounded tile, with the margins macOS expects."""
+    size, tile, scale = 1024, 824, 4
+    mask = Image.new("L", (tile * scale, tile * scale))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, tile * scale - 1, tile * scale - 1), 186 * scale, fill=255)
+    image = Image.new("RGBA", (size, size))
+    edge = (size - tile) // 2
+    image.paste(installer_art(tile, tile, 700), (edge, edge), mask.resize((tile, tile), Image.LANCZOS))
+    return image
+
+
 def main() -> None:
     # Small sizes drop the splash and show only the iris, so they stay legible.
     frames = [crop(56 if size <= 32 else 82, size) for size in SIZES]
@@ -40,6 +51,7 @@ def main() -> None:
     BUILD.mkdir(exist_ok=True)
     installer_art(410, 797, 380).save(BUILD / "setup_large.png")
     crop(82, 147).save(BUILD / "setup_small.png")
+    mac_icon().save(BUILD / "deus_eye.icns")
 
 
 if __name__ == "__main__":

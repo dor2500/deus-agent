@@ -23,7 +23,7 @@ WAKE_PHRASE_SECONDS = 1.35
 
 
 def list_microphones() -> list[str]:
-    """Input device names. MME is used because it resamples to any rate."""
+    """Input device names. The first audio system, MME or Core Audio, resamples to any rate."""
     try:
         return [d["name"] for d in sd.query_devices(kind=None)
                 if d["hostapi"] == 0 and d["max_input_channels"] > 0]
