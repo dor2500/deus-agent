@@ -25,6 +25,10 @@ DisableDirPage=auto
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 PrivilegesRequired=lowest
+; The guard is inherited by the copy of DEUS started on the last page. There it
+; blocks symbolic links, which the Hugging Face cache uses, so an existing speech
+; model looked missing. It protects elevated installers, and this one never is.
+RedirectionGuard=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
