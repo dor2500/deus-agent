@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדריך לדאוס: התקנה, הגדרות ופתרון תקלות</title>
+<meta name="description" content="איך מפעילים את דאוס, משיגים מפתח API, בוחרים מיקרופון ומה עושים כשמשהו לא עובד.">
+<meta name="theme-color" content="#03080c">
+<link rel="icon" href="site/deus_eye.ico">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="ניווט ראשי">
+    <a href="index.html">דאוס</a>
+    <a href="guide.html" aria-current="page">מדריך</a>
+    <a href="how.html">איך זה עובד</a>
+    <a class="out" href="https://github.com/dor2500/deus-agent">GitHub</a>
+  </nav>
+</header>
+<main class="doc">
+  <div class="doc-head">
+    <h1>מדריך</h1>
+    <p class="lead">מהורדה ועד שיחה ראשונה, ומה לעשות כשמשהו לא עובד.</p>
+  </div>
+  <nav class="toc" aria-label="בעמוד הזה">
+    <ul>
+      <li><a href="#install">הורדה והפעלה</a></li>
+      <li><a href="#key">מפתח API</a></li>
+      <li><a href="#providers">בחירת ספק</a></li>
+      <li><a href="#talk">לדבר עם דאוס</a></li>
+      <li><a href="#voice">הקול שלו</a></li>
+      <li><a href="#trouble">פתרון תקלות</a></li>
+      <li><a href="#remove">הסרה</a></li>
+    </ul>
+  </nav>
+  <article>
+    <section id="install">
+      <h2>הורדה והפעלה</h2>
+      <p>דאוס פועל על Windows 10 ו-11, ואין מה להתקין. <a href="https://github.com/dor2500/deus-agent/releases/latest">מורידים את <bdi>DEUS.exe</bdi></a>, שומרים בתיקייה נוחה ופותחים.</p>
+      <p>הקובץ לא חתום דיגיטלית, ולכן Windows עשוי להציג מסך כחול בהפעלה הראשונה. לוחצים על "מידע נוסף" ואז על "הפעל בכל זאת".</p>
+      <p>ב-Windows 10 ייתכן שחסר הרכיב WebView2 של Microsoft. אם החלון לא נפתח, <a href="https://developer.microsoft.com/microsoft-edge/webview2/">מתקינים אותו מהאתר של Microsoft</a>.</p>
+    </section>
+    <section id="key">
+      <h2>מפתח API</h2>
+      <p>דאוס משתמש בבינה של ספק חיצוני, והמפתח מזהה אותך אצלו. הדרך הקצרה היא Gemini, כי מפתח אחד מכסה גם את זיהוי הדיבור וגם את התשובות.</p>
+      <ol class="steps">
+        <li>נכנסים ל-<a href="https://aistudio.google.com/apikey">Google AI Studio</a> ויוצרים מפתח.</li>
+        <li>בדאוס, לוחצים על הכפתור העגול בפינה הימנית התחתונה.</li>
+        <li>מדביקים את המפתח בשדה "מפתח API" ולוחצים על "שמירה".</li>
+      </ol>
+      <p>השימוש כפוף למכסות ולמחירים של הספק. דאוס עצמו לא גובה דבר.</p>
+      <img src="screenshots/settings.png" width="1280" height="720" loading="lazy" alt="חלון ההגדרות: ספק בינה, מודל, מפתח, זיהוי דיבור, מיקרופון וגוון הקול">
+    </section>
+    <section id="providers">
+      <h2>בחירת ספק</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>ספק</th><th>מפתח</th><th>זיהוי דיבור</th><th>מתאים ל</th></tr></thead>
+        <tbody>
+          <tr><th>Gemini</th><td>נדרש</td><td>כלול</td><td>התחלה מהירה עם מפתח אחד</td></tr>
+          <tr><th>תואם OpenAI</th><td>נדרש</td><td>כלול</td><td>OpenAI, או שירות אחר באותו פורמט</td></tr>
+          <tr><th>Anthropic</th><td>נדרש</td><td>דורש מפתח נוסף</td><td>מי שמעדיף את Claude</td></tr>
+          <tr><th>Ollama</th><td>לא נדרש</td><td>דורש מפתח נוסף</td><td>תשובות ממודל שרץ במחשב שלך</td></tr>
+        </tbody>
+      </table></div>
+      <p>עם Anthropic או Ollama, מוסיפים מפתח של Gemini או OpenAI רק בשביל זיהוי הדיבור. בלי מפתח כזה עדיין אפשר לכתוב.</p>
+      <p>ב-Ollama צריך לבחור מודל שתומך בכלים (tools). מודל בלי תמיכה כזו עלול לדחות את הבקשה.</p>
+    </section>
+    <section id="talk">
+      <h2>לדבר עם דאוס</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>רוצים</th><th>עושים</th></tr></thead>
+        <tbody>
+          <tr><th>לדבר ולתת לו לזהות את הסוף</th><td>מקישים על <kbd>רווח</kbd> או לוחצים על העין</td></tr>
+          <tr><th>לשלוט מתי ההקלטה נגמרת</th><td>מחזיקים את <kbd>רווח</kbd> או את העין, ומרפים בסוף</td></tr>
+          <tr><th>לעצור אותו באמצע</th><td>מקישים על <kbd>Esc</kbd></td></tr>
+          <tr><th>לכתוב במקום לדבר</th><td>פותחים את הלשונית "שיחה" בצד שמאל</td></tr>
+          <tr><th>להשאיר אותו מעל חלונות אחרים</th><td>לוחצים על הנעץ למעלה</td></tr>
+        </tbody>
+      </table></div>
+      <p>ההקלטה נעצרת אחרי קצת יותר משנייה של שקט. אם לא נשמע דיבור במשך שמונה שניות היא מתבטלת, והאורך המרבי הוא דקה.</p>
+    </section>
+    <section id="voice">
+      <h2>הקול שלו</h2>
+      <p>יש שני קולות, אברי והילה, ובוחרים ביניהם בתחתית החלון. בהגדרות אפשר להנמיך או להגביה את הקול, ולכבות את "גוון מכונה", ההדהוד המתכתי הקל.</p>
+    </section>
+    <section id="trouble">
+      <h2>פתרון תקלות</h2>
+      <dl class="faults">
+        <dt>"לא שמעתי דבר."</dt>
+        <dd>Windows מפנה כנראה למיקרופון אחר. בוחרים בהגדרות את המיקרופון הנכון, ובודקים שהוא לא מושתק ב-Windows.</dd>
+        <dt>"לא ניתן לגשת למיקרופון."</dt>
+        <dd>בודקים שהמיקרופון מחובר, ושבהגדרות הפרטיות של Windows מותר לאפליקציות שולחן עבודה להשתמש בו.</dd>
+        <dt>"הגישה נדחתה."</dt>
+        <dd>המפתח שגוי, נמחק או שייך לספק אחר. מדביקים אותו מחדש ומוודאים שנבחר הספק המתאים.</dd>
+        <dt>"המודל לא נמצא."</dt>
+        <dd>שם המודל בהגדרות לא קיים אצל הספק. אם מוחקים את השם ושומרים, חוזרת ברירת המחדל.</dd>
+        <dt>"חרגת ממכסת השימוש."</dt>
+        <dd>הגעת למגבלה של הספק. ממתינים מעט, או בודקים את המכסה בחשבון שלך אצלו.</dd>
+        <dt>"הקול אינו זמין כרגע."</dt>
+        <dd>שירות ההקראה לא הגיב. התשובה עדיין מופיעה בלשונית "שיחה".</dd>
+        <dt>משהו אחר</dt>
+        <dd>היומן נמצא בקובץ <code>%LOCALAPPDATA%\DEUS\deus.log</code>. אפשר <a href="https://github.com/dor2500/deus-agent/issues">לפתוח פנייה ב-GitHub</a> ולצרף ממנו את השורות האחרונות. כדאי לעבור עליהן קודם ולהסיר פרטים אישיים.</dd>
+      </dl>
+    </section>
+    <section id="remove">
+      <h2>הסרה</h2>
+      <p>מוחקים את <bdi>DEUS.exe</bdi>. כדי למחוק גם את ההיסטוריה, ההגדרות והמפתחות, מוחקים את התיקייה <code>%LOCALAPPDATA%\DEUS</code>.</p>
+    </section>
+  </article>
+</main>
+<footer>
+  <p>פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.</p>
+  <a href="https://github.com/dor2500/deus-agent">קוד המקור ב-GitHub</a>
+</footer>
+</body>
+</html>

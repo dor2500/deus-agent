@@ -10,7 +10,15 @@
 <link rel="stylesheet" href="site/site.css">
 </head>
 <body data-state="idle">
-<main>
+<header class="top">
+  <nav aria-label="ניווט ראשי">
+    <a href="index.html" aria-current="page">דאוס</a>
+    <a href="guide.html">מדריך</a>
+    <a href="how.html">איך זה עובד</a>
+    <a class="out" href="https://github.com/dor2500/deus-agent">GitHub</a>
+  </nav>
+</header>
+<main class="home">
   <section class="hero">
     <div class="copy">
       <h1>דאוס</h1>
@@ -44,6 +52,15 @@
   </div>
   </section>
 
+  <section class="about">
+    <h2>מה זה דאוס</h2>
+    <div>
+      <p>דאוס הוא הבינה המלאכותית מהסדרה הישראלית שנושאת את שמו. הפרויקט הזה לוקח את הדמות ובונה ממנה עוזר קולי שאפשר להפעיל במחשב: חלון אחד, עין אחת, ושיחה בעברית.</p>
+      <p>הוא עונה בקצרה ובסמכות שקטה, זוכר את השיחה האחרונה, ויודע לבדוק את השעה ואת מצב המחשב. את הבינה עצמה בוחרים: Gemini, OpenAI, Claude או מודל מקומי.</p>
+      <p><a href="how.html">איך הוא עובד מבפנים</a></p>
+    </div>
+  </section>
+
   <section class="use">
     <h2>שלושה צעדים לשיחה ראשונה</h2>
     <ol>
@@ -51,6 +68,7 @@
       <li><h3>מזינים מפתח</h3><p>מפתח Gemini אחד מספיק גם לזיהוי הדיבור וגם לתשובות. אפשר לבחור במקומו שירות תואם OpenAI, Anthropic או Ollama מקומי.</p></li>
       <li><h3>מדברים</h3><p>הקשה על רווח מתחילה להאזין ונעצרת כשמשתתקים. לחיצה ארוכה מאזינה עד שמרפים.</p></li>
     </ol>
+    <p class="more"><a href="guide.html">למדריך המלא ולפתרון תקלות</a></p>
   </section>
 
   <figure>
@@ -61,6 +79,7 @@
   <section class="privacy">
     <h2>לאן המידע הולך</h2>
     <p>ההקלטה נשלחת לספק זיהוי הדיבור, השיחה לספק הבינה שבחרת, וטקסט התשובות לשירות הדיבור של Microsoft. ההיסטוריה נשמרת במחשב שלך וניתנת למחיקה. מפתחות ה-API נשמרים בהצפנת Windows.</p>
+    <p><a href="how.html#privacy">מה נשמר ואיפה</a></p>
   </section>
 </main>
 <footer>

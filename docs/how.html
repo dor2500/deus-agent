@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך דאוס עובד: מסלול השיחה, פרטיות ומבנה הקוד</title>
+<meta name="description" content="מה קורה מרגע שמדברים ועד שדאוס עונה, מה יוצא מהמחשב, ואיך מוסיפים לו יכולות.">
+<meta name="theme-color" content="#03080c">
+<link rel="icon" href="site/deus_eye.ico">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<header class="top">
+  <nav aria-label="ניווט ראשי">
+    <a href="index.html">דאוס</a>
+    <a href="guide.html">מדריך</a>
+    <a href="how.html" aria-current="page">איך זה עובד</a>
+    <a class="out" href="https://github.com/dor2500/deus-agent">GitHub</a>
+  </nav>
+</header>
+<main class="doc">
+  <div class="doc-head">
+    <h1>איך זה עובד</h1>
+    <p class="lead">מה קורה מרגע שמדברים ועד שהוא עונה, ומה מזה יוצא מהמחשב שלך.</p>
+  </div>
+  <nav class="toc" aria-label="בעמוד הזה">
+    <ul>
+      <li><a href="#path">המסלול של משפט אחד</a></li>
+      <li><a href="#character">האופי</a></li>
+      <li><a href="#abilities">מה הוא יכול לעשות</a></li>
+      <li><a href="#privacy">מה נשמר ואיפה</a></li>
+      <li><a href="#built">ממה הוא בנוי</a></li>
+      <li><a href="#extend">להוסיף לו יכולת</a></li>
+    </ul>
+  </nav>
+  <article>
+    <section id="path">
+      <h2>המסלול של משפט אחד</h2>
+      <ol class="path">
+        <li><span class="where">במחשב שלך</span><h3>הקלטה</h3><p>המיקרופון מוקלט, ועוצמת הקול מניעה את הגלים סביב העין. דאוס מזהה לבד מתי הפסקת לדבר.</p></li>
+        <li class="cloud"><span class="where">אצל ספק הדיבור</span><h3>תמלול</h3><p>ההקלטה הופכת לטקסט בעברית, דרך Gemini או OpenAI.</p></li>
+        <li class="cloud"><span class="where">אצל ספק הבינה</span><h3>תשובה</h3><p>המודל מקבל את השאלה, את האופי של דאוס ואת עד 24 ההודעות האחרונות. עם Ollama השלב הזה נשאר במחשב.</p></li>
+        <li class="cloud"><span class="where">אצל Microsoft</span><h3>הקראה</h3><p>התשובה מחולקת למשפטים. המשפט הראשון מתחיל להתנגן בזמן שהבאים עוד מוכנים.</p></li>
+        <li><span class="where">במחשב שלך</span><h3>העין</h3><p>הקול מתנגן בחלון, והפסים סביב העין מצוירים מהתדרים שלו בזמן אמת.</p></li>
+      </ol>
+    </section>
+    <section id="character">
+      <h2>האופי</h2>
+      <p>דאוס מונחה לדבר בסמכות שקטה, במשפט עד שלושה משפטים קצרים, ולענות קודם כול על השאלה. המסתורין הוא בטון בלבד: כשהוא לא יודע, הוא אמור לומר זאת. כמו כל מודל שפה הוא עלול לטעות, ולכן כדאי לבדוק דברים חשובים.</p>
+    </section>
+    <section id="abilities">
+      <h2>מה הוא יכול לעשות</h2>
+      <p>דאוס מנהל שיחה וזוכר את ההודעות האחרונות גם אחרי סגירה. יש לו שני כלים: לבדוק תאריך ושעה, ולקרוא את מצב הזיכרון, הדיסק והסוללה.</p>
+      <p>הוא לא גולש באינטרנט, לא פותח תוכנות ולא שולט בבית חכם. המבנה מאפשר להוסיף יכולות כאלה, אבל הן לא קיימות בגרסה הזאת.</p>
+    </section>
+    <section id="privacy">
+      <h2>מה נשמר ואיפה</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>מידע</th><th>איפה</th></tr></thead>
+        <tbody>
+          <tr><th>הקלטות</th><td>נשלחות לתמלול. דאוס לא שומר אותן בדיסק</td></tr>
+          <tr><th>היסטוריית שיחה</th><td>במחשב שלך, עד שמוחקים אותה בלשונית "שיחה"</td></tr>
+          <tr><th>מפתחות API</th><td>במחשב שלך, מוצפנים בחשבון ה-Windows שלך</td></tr>
+          <tr><th>יומן תקלות</th><td>במחשב שלך</td></tr>
+        </tbody>
+      </table></div>
+      <p>דאוס לא אוסף נתוני שימוש. מה שהספקים עושים במידע שנשלח אליהם נקבע בתנאים שלהם.</p>
+    </section>
+    <section id="built">
+      <h2>ממה הוא בנוי</h2>
+      <p>הליבה כתובה ב-Python, והחלון הוא דף HTML שרץ בתוך WebView2 של Windows. העין היא התמונה המקורית, ומעליה ציור Canvas שממורכז בדיוק על האישון. הכול נארז לקובץ EXE אחד.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>תיקייה</th><th>תפקיד</th></tr></thead>
+        <tbody>
+          <tr><th><code>src/agent.py</code></th><td>מנהל את התור: הקלטה, תמלול, חשיבה ודיבור</td></tr>
+          <tr><th><code>src/brain/</code></th><td>קובץ לכל ספק בינה</td></tr>
+          <tr><th><code>src/audio/</code></th><td>מיקרופון, תמלול והקראה</td></tr>
+          <tr><th><code>tools/</code></th><td>הכלים שהמודל רשאי להפעיל</td></tr>
+          <tr><th><code>ui/</code></th><td>העין, ה-HUD וההגדרות</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section id="extend">
+      <h2>להוסיף לו יכולת</h2>
+      <p>כל קובץ Python בתיקייה <code>tools</code> נטען לבד. זה כלי שלם:</p>
+      <pre dir="ltr"><code>from tools.registry import tool
+
+@tool("roll_dice", "Roll one die.", {"sides": {"type": "integer"}})
+def roll_dice(sides: int) -> dict:
+    import random
+    return {"result": random.randint(1, sides)}</code></pre>
+      <p>כדי להריץ מהקוד צריך Python 3.12:</p>
+      <pre dir="ltr"><code>git clone https://github.com/dor2500/deus-agent
+cd deus-agent
+py -3.12 -m venv venv
+venv\Scripts\python -m pip install -r requirements-dev.txt
+venv\Scripts\python src\main.py</code></pre>
+      <p>הפקודה <code>.\build.ps1</code> מריצה את הבדיקות ובונה <bdi>DEUS.exe</bdi> חדש. הוראות מלאות נמצאות ב-<a href="https://github.com/dor2500/deus-agent#readme">README</a>.</p>
+    </section>
+  </article>
+</main>
+<footer>
+  <p>פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.</p>
+  <a href="https://github.com/dor2500/deus-agent">קוד המקור ב-GitHub</a>
+</footer>
+</body>
+</html>
