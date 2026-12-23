@@ -1,0 +1,44 @@
+"""Any OpenAI-compatible chat endpoint, including a local Ollama."""
+
+import json
+
+from src.brain import MAX_TOOL_ROUNDS
+from src.config import Config
+from src.errors import DeusError, post
+from src.persona import SYSTEM_PROMPT
+from tools import registry
+
+
+def reply(config: Config, history: list[dict], tools: list) -> str:
+    provider = config["provider"]
+    key = config.api_key(provider)
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    url = config["base_urls"][provider].rstrip("/") + "/chat/completions"
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages += [{"role": m["role"], "content": m["content"]} for m in history]
+    declarations = [
+        {
+            "type": "function",
+            "function": {"name": t.name, "description": t.description, "parameters": t.schema},
+        }
+        for t in tools
+    ]
+    for _ in range(MAX_TOOL_ROUNDS):
+        body = {"model": config["models"][provider], "messages": messages, "tools": declarations}
+        data = post(url, headers=headers, json=body)
+        try:
+            message = data["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise DeusError("התקבלה תשובה לא תקינה מהשירות.", str(data)[:300]) from exc
+        calls = message.get("tool_calls")
+        if not calls:
+            return message.get("content") or ""
+        messages.append(message)
+        for call in calls:
+            try:
+                arguments = json.loads(call["function"]["arguments"] or "{}")
+            except ValueError:
+                arguments = None
+            result, _ = registry.run(call["function"]["name"], arguments)
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
+    raise DeusError("המשימה דרשה יותר מדי צעדים.")

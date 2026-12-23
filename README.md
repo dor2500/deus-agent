@@ -1,0 +1,101 @@
+![DEUS Interface](docs/screenshots/idle.png)
+
+<div dir="rtl">
+
+# דאוס
+
+סוכן בינה מלאכותית קולי לשולחן העבודה של Windows, בעברית מלאה. לוחצים על העין, מדברים, ודאוס עונה בקול.
+
+פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.
+
+## מה יש בו
+
+- **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול עמוק.
+- **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
+- **בחירת ספק:** Gemini, כל שירות תואם OpenAI, Anthropic או Ollama מקומי.
+- **זיכרון:** היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
+- **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows ונפתחים רק בחשבון שלך.
+
+| מאזין | חושב |
+|---|---|
+| ![מאזין](docs/screenshots/listening.png) | ![חושב](docs/screenshots/thinking.png) |
+| **מדבר** | **התראה** |
+| ![מדבר](docs/screenshots/speaking.png) | ![התראה](docs/screenshots/alert.png) |
+
+## איך משתמשים
+
+1. מפעילים את `DEUS.exe`. אין צורך בהתקנה.
+2. פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה), בוחרים ספק ומזינים מפתח API. מפתח Gemini אחד מספיק גם לזיהוי הדיבור וגם לתשובות.
+3. מקישים על רווח או לוחצים על העין ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
+
+| פעולה | מקש |
+|---|---|
+| דיבור עם עצירה אוטומטית | הקשה על רווח או על העין |
+| דיבור כל עוד לוחצים | לחיצה ארוכה על רווח או על העין |
+| עצירה או ביטול | Esc |
+| כתיבה במקום דיבור | לשונית "שיחה" בצד שמאל |
+
+אם דאוס לא שומע, בחר מיקרופון אחר בהגדרות.
+
+## פרטיות
+
+ההקלטה נשלחת לספק זיהוי הדיבור, והשיחה נשלחת לספק הבינה שבחרת. טקסט התשובות נשלח לשירות הדיבור של Microsoft. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
+
+</div>
+
+---
+
+# DEUS (English)
+
+A Hebrew voice agent for Windows: Python and [pywebview](https://pywebview.flowrl.com/) on the native WebView2 runtime, packaged as one executable. Unofficial fan project, not affiliated with the series or its rights holders.
+
+## Run from source
+
+Requires Windows 10 or 11, Python 3.12 and the WebView2 runtime (included in Windows 11).
+
+```powershell
+py -3.12 -m venv venv
+venv\Scripts\python -m pip install -r requirements-dev.txt
+venv\Scripts\python src\main.py
+```
+
+## Build
+
+```powershell
+.\build.ps1
+```
+
+This installs dependencies, regenerates the icon, runs the tests and writes `dist\DEUS.exe`. The executable is unsigned, so SmartScreen may warn on first launch.
+
+GitHub Actions builds every push to `main` as an artifact. Pushing a `v*` tag also publishes a release.
+
+## Configuration
+
+Settings live in `%LOCALAPPDATA%\DEUS\config.json`. A `config.json` placed next to the executable switches it to portable mode. See [config.example.json](config.example.json) for every field. Plain-text keys are encrypted with DPAPI the first time the file is loaded, so an encrypted file works only for the same Windows user. `GEMINI_API_KEY`, `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are used when no key is saved.
+
+Anthropic and Ollama do not transcribe audio here, so voice input with them also needs a Gemini or OpenAI key.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `src/agent.py` | Turn state machine: record, transcribe, think, speak |
+| `src/bridge.py` | JavaScript API and the ordered event queue |
+| `src/brain/` | One module per AI provider |
+| `src/audio/` | Microphone, speech-to-text and text-to-speech |
+| `tools/` | Functions the model may call |
+| `ui/` | Interface: HTML, CSS and canvas HUD |
+
+To add a tool, create a module in `tools/`. It is discovered automatically:
+
+```python
+from tools.registry import tool
+
+@tool("get_weather", "Get the current weather in a city.", {"city": {"type": "string"}})
+def get_weather(city: str) -> dict:
+    ...
+```
+
+To work on the interface in a browser, run `venv\Scripts\python scripts\preview_ui.py` and add `?state=thinking` (or any other state) to the URL.
+
+The bundled Assistant font is licensed under the [SIL Open Font License](assets/fonts/OFL.txt).

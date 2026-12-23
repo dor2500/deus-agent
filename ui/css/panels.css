@@ -1,0 +1,63 @@
+.tab {
+  position: absolute; left: 0; top: 50%; translate: 0 -50%; z-index: 4;
+  padding: 16px 7px; writing-mode: vertical-rl;
+  background: var(--glass); border: 1px solid var(--line); border-left: 0;
+  border-radius: 0 10px 10px 0; color: var(--muted);
+  transition: left .32s cubic-bezier(.2, .8, .2, 1), color .15s;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-expanded="true"] { left: 340px; }
+
+.drawer {
+  position: absolute; left: 0; top: 112px; bottom: 64px; width: 340px; z-index: 3;
+  display: flex; flex-direction: column;
+  background: var(--glass); border: 1px solid var(--line); border-left: 0;
+  border-radius: 0 14px 14px 0; backdrop-filter: blur(18px);
+  transform: translateX(-101%); visibility: hidden;
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s;
+}
+.drawer.open { transform: none; visibility: visible; transition-delay: 0s; }
+.drawer-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 14px 18px 10px;
+}
+h2 { font-size: 18px; font-weight: 600; }
+.quiet { color: var(--muted); font-size: 14px; padding: 2px 4px; }
+.quiet:hover { color: var(--ink); }
+
+#messages {
+  flex: 1; overflow-y: auto; list-style: none; padding: 4px 18px 14px;
+  user-select: text; cursor: text; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+#messages li { padding: 8px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#messages li.user { color: var(--muted); }
+#messages li.user::before { content: "אתה: "; }
+#messages li.assistant::before { content: "דאוס: "; color: var(--accent); }
+#messages:empty::after { content: "עוד לא נאמר דבר."; color: var(--muted); }
+
+#composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+#composer input { flex: 1; min-width: 0; }
+#composer input, #settings input:not([type="range"], [type="checkbox"]), #settings select {
+  background: rgb(255 255 255 / 5%); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; cursor: text;
+}
+#composer button { padding: 0 10px; color: var(--accent); }
+
+#settings {
+  margin: auto; width: 560px; max-width: 92vw; max-height: 90vh; padding: 24px 26px;
+  background: rgb(8 20 27 / 94%); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px;
+}
+#settings::backdrop { background: rgb(3 8 12 / 62%); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 16px; }
+.fields label { display: grid; gap: 5px; color: var(--muted); align-content: start; }
+.fields label[hidden] { display: none; }
+.fields label > * { color: var(--ink); width: 100%; }
+.fields .check { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 6px; }
+.fields .check input { width: auto; accent-color: var(--accent); }
+#settings select { cursor: pointer; }
+#settings option { background: #0a161d; }
+#settings-note { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.actions { display: flex; gap: 10px; margin-top: 18px; }
+.actions button { padding: 8px 20px; border-radius: 8px; border: 1px solid var(--line); }
+.actions .primary { background: var(--accent); border-color: var(--accent); color: #03131a; font-weight: 600; }

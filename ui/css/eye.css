@@ -1,0 +1,77 @@
+/* The iris centre sits at (176, 322.5) in the 335x597 source image. Everything
+   is anchored to that point, so image and canvas always share one centre.
+   No ancestor of .eye may use filter, opacity or transform: that would isolate
+   the blend and reveal the black background. */
+.stage { position: absolute; inset: 0; }
+
+.eye {
+  --s: calc(var(--u) * 1.62);
+  position: absolute;
+  width: calc(335 * var(--s));
+  height: calc(597 * var(--s));
+  left: calc(50vw - 176 * var(--s));
+  top: calc(var(--eye-y) - 322.5 * var(--s));
+  max-width: none;
+  transform-origin: 176px 322.5px;
+  transform-origin: calc(176 * var(--s)) calc(322.5 * var(--s));
+  mix-blend-mode: screen;
+  /* Fades droplets that the source image cuts at its left and right edges. */
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  filter: brightness(1) sepia(0) saturate(1) hue-rotate(0deg);
+  transition: filter .7s ease;
+  animation: breathe 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+body[data-state="thinking"] .eye { filter: brightness(1.12) sepia(0) saturate(1.25) hue-rotate(0deg); }
+body[data-state="alert"] .eye { filter: brightness(1.1) sepia(0) saturate(.25) hue-rotate(-170deg); }
+
+/* Multiplying the desaturated eye by crimson turns highlights exactly #ff2a4b. */
+.alert-tint {
+  position: absolute;
+  width: calc(var(--u) * 660); height: calc(var(--u) * 660);
+  left: calc(50vw - var(--u) * 330);
+  top: calc(var(--eye-y) - var(--u) * 330);
+  border-radius: 50%;
+  background: #ff2a4b;
+  mask-image: radial-gradient(closest-side, #000 72%, transparent);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity .7s ease;
+  pointer-events: none;
+}
+body[data-state="alert"] .alert-tint { opacity: 1; }
+
+@keyframes breathe { 50% { transform: scale(1.018); } }
+
+.glow {
+  position: absolute;
+  width: calc(var(--u) * 760); height: calc(var(--u) * 760);
+  left: calc(50vw - var(--u) * 380);
+  top: calc(var(--eye-y) - var(--u) * 380);
+  background: radial-gradient(closest-side, var(--accent), transparent);
+  opacity: .1;
+  animation: pulse 6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: .17; } }
+
+#rings {
+  position: absolute;
+  width: calc(var(--u) * 660); height: calc(var(--u) * 660);
+  left: calc(50vw - var(--u) * 330);
+  top: calc(var(--eye-y) - var(--u) * 330);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+#eye {
+  position: absolute;
+  width: calc(var(--u) * 300); height: calc(var(--u) * 300);
+  left: calc(50vw - var(--u) * 150);
+  top: calc(var(--eye-y) - var(--u) * 150);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eye, .glow, .dot { animation: none; }
+}

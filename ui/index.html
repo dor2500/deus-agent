@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEUS</title>
+<link rel="icon" href="/assets/deus_eye.ico">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/eye.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/panels.css">
+</head>
+<body data-state="idle">
+  <header class="titlebar">
+    <div class="pywebview-drag-region drag"></div>
+    <div class="window-buttons">
+      <button id="pin" type="button" aria-label="תמיד מעל חלונות אחרים" title="תמיד מעל חלונות אחרים" aria-pressed="false">
+        <svg viewBox="0 0 16 16"><path d="M10 1.8 14.2 6l-2.4.6-2.6 2.6-.4 3-5-5 3-.4 2.6-2.6zM5.8 10.2 2 14"/></svg>
+      </button>
+      <button id="minimize" type="button" aria-label="מזעור" title="מזעור">
+        <svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg>
+      </button>
+      <button id="close" type="button" aria-label="סגירה" title="סגירה">
+        <svg viewBox="0 0 16 16"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="glow" aria-hidden="true"></div>
+    <img class="eye" src="/assets/deus_eye.png" alt="" draggable="false">
+    <div class="alert-tint" aria-hidden="true"></div>
+    <canvas id="rings" aria-hidden="true"></canvas>
+    <button id="eye" type="button" aria-label="דבר עם דאוס"></button>
+  </main>
+
+  <section class="hud top-left" aria-label="מצב המערכת">
+    <p>מערכת: <b>דאוס <bdi>V1.0</bdi></b></p>
+    <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
+  </section>
+  <section class="hud top-right" aria-label="טלמטריה">
+    <p>סריקת רשת: <b id="scan">פעילה</b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.0</bdi></b></p>
+    <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
+  </section>
+
+  <p id="caption" aria-live="polite"></p>
+
+  <section class="hud bottom-left"><p id="access">גישה מאושרת • הצפנה פעילה</p></section>
+  <section class="hud bottom-right">
+    <button id="open-settings" class="icon" type="button" aria-label="הגדרות" title="הגדרות">
+      <svg viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>
+    </button>
+    <select id="voice" aria-label="קול">
+      <option value="he-IL-AvriNeural">קול: אברי</option>
+      <option value="he-IL-HilaNeural">קול: הילה</option>
+    </select>
+    <label class="volume" title="עוצמה">
+      <svg viewBox="0 0 16 16"><path d="M2.5 6v4H5l3.5 3V3L5 6zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6.2 6.2 0 0 1 0 8.8"/></svg>
+      <input id="volume" type="range" min="0" max="1" step="0.01" aria-label="עוצמת קול">
+    </label>
+  </section>
+
+  <button id="toggle-history" class="tab" type="button" aria-expanded="false" aria-controls="history">שיחה</button>
+  <aside id="history" class="drawer" aria-label="היסטוריית שיחה" inert>
+    <div class="drawer-head">
+      <h2>שיחה</h2>
+      <button id="clear-history" class="quiet" type="button">מחיקת היסטוריה</button>
+    </div>
+    <ol id="messages"></ol>
+    <form id="composer">
+      <input id="text" type="text" autocomplete="off" placeholder="כתוב לדאוס" aria-label="הודעה לדאוס">
+      <button type="submit">שליחה</button>
+    </form>
+  </aside>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form" method="dialog">
+      <h2 id="settings-title">הגדרות</h2>
+      <div class="fields">
+        <label>ספק בינה
+          <select name="provider">
+            <option value="gemini">Gemini</option>
+            <option value="openai">תואם OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="ollama">Ollama (מקומי)</option>
+          </select>
+        </label>
+        <label>מודל <input name="model" dir="ltr" spellcheck="false"></label>
+        <label data-for="gemini openai anthropic">מפתח API
+          <input name="key" type="password" dir="ltr" autocomplete="off" spellcheck="false">
+        </label>
+        <label data-for="openai ollama">כתובת שרת <input name="base_url" dir="ltr" spellcheck="false"></label>
+        <label>זיהוי דיבור
+          <select name="stt_provider">
+            <option value="auto">אוטומטי</option>
+            <option value="gemini">Gemini</option>
+            <option value="openai">תואם OpenAI</option>
+          </select>
+        </label>
+        <label>מיקרופון <select name="microphone"></select></label>
+        <label>גובה קול <input name="pitch" type="range" min="-40" max="10" step="1"></label>
+        <label class="check"><input name="robotic" type="checkbox"> גוון מכונה</label>
+      </div>
+      <p id="settings-note"></p>
+      <div class="actions">
+        <button type="submit" class="primary">שמירה</button>
+        <button type="button" id="cancel-settings">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

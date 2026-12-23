@@ -1,0 +1,72 @@
+"""Tool registration and execution.
+
+To add a tool, create a module in this folder with a decorated function:
+
+    @tool("tool_name", "What it does and when to use it.", {"city": {"type": "string"}})
+    def tool_name(city: str) -> dict: ...
+
+All parameters are required. Return anything JSON-serializable.
+"""
+
+import importlib
+import json
+import logging
+import pkgutil
+from dataclasses import dataclass
+from typing import Callable
+
+import tools
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    schema: dict
+    function: Callable
+
+
+_registry: dict[str, Tool] = {}
+
+
+def tool(name: str, description: str, properties: dict | None = None):
+    properties = properties or {}
+    schema = {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+    def register(function: Callable) -> Callable:
+        _registry[name] = Tool(name, description, schema, function)
+        return function
+
+    return register
+
+
+def load_all() -> list[Tool]:
+    for module in pkgutil.iter_modules(tools.__path__):
+        if module.name != "registry":
+            try:
+                importlib.import_module(f"tools.{module.name}")
+            except Exception:
+                log.exception("Tool module %s failed to load", module.name)
+    return [_registry[name] for name in sorted(_registry)]
+
+
+def run(name: str, arguments: dict) -> tuple[str, bool]:
+    """Execute a tool. Returns (JSON text, is_error); never raises."""
+    entry = _registry.get(name)
+    if entry is None:
+        return json.dumps({"error": f"unknown tool {name}"}), True
+    if not isinstance(arguments, dict) or set(arguments) != set(entry.schema["properties"]):
+        return json.dumps({"error": "arguments do not match the schema"}), True
+    log.info("Running tool %s", name)
+    try:
+        return json.dumps(entry.function(**arguments), ensure_ascii=False), False
+    except Exception as exc:
+        log.exception("Tool %s failed", name)
+        return json.dumps({"error": str(exc)}, ensure_ascii=False), True

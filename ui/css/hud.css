@@ -1,0 +1,35 @@
+.hud { position: absolute; color: var(--muted); z-index: 2; transition: color .5s; }
+.hud b { color: var(--ink); font-weight: 600; }
+.top-left { left: 28px; top: 44px; text-align: left; }
+.top-right { right: 28px; top: 44px; text-align: right; }
+.bottom-left { left: 28px; bottom: 24px; }
+.bottom-right { right: 28px; bottom: 18px; display: flex; align-items: center; gap: 14px; }
+
+.dot {
+  display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px;
+  border-radius: 50%; background: var(--accent); vertical-align: 1px;
+  animation: blink 2.4s ease-in-out infinite;
+}
+@keyframes blink { 50% { opacity: .3; } }
+
+#caption {
+  position: absolute; inset-inline: 0; bottom: 56px; margin-inline: auto;
+  width: min(660px, 62vw); min-height: 1.4em;
+  text-align: center; text-wrap: balance;
+  font-size: 19px; line-height: 1.4; color: var(--ink);
+  text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  pointer-events: none; z-index: 1;
+}
+#caption.hint { font-size: 16px; color: var(--muted); }
+
+.icon {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line); color: var(--ink); transition: border-color .15s;
+}
+.icon:hover { border-color: var(--accent); }
+
+.bottom-right select { background: transparent; border: 0; padding: 4px 2px; }
+.bottom-right option { background: #0a161d; color: var(--ink); }
+.volume { display: flex; align-items: center; gap: 8px; }
+.volume input { width: 96px; }

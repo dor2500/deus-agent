@@ -1,0 +1,185 @@
+import { connected, preview } from "./bridge.js";
+import { EyeHud } from "./eye.js";
+import { Speech } from "./audio.js";
+import { setupSettings } from "./settings.js";
+
+const $ = (id) => document.getElementById(id);
+const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
+const HOLD_MS = 350;
+const STATUS = {
+  idle: "פעיל", listening: "מאזין", thinking: "מעבד נתונים", speaking: "מדבר", alert: "התראה",
+};
+const CAPTION = { idle: HINT, listening: "מאזין...", thinking: "מעבד נתונים..." };
+
+let api;
+let settings;
+let state = "idle";
+let turn = 0;
+let noticeTimer;
+
+const speech = new Speech(
+  (text) => caption(text),
+  (finishedTurn) => api.speech_finished(finishedTurn),
+);
+const hud = new EyeHud($("rings"), (count) => speech.bands(count));
+
+function caption(text, hint = false) {
+  $("caption").textContent = text;
+  $("caption").classList.toggle("hint", hint);
+}
+
+function setState(next) {
+  state = next;
+  document.body.dataset.state = next;
+  $("status").textContent = STATUS[next];
+  hud.setState(next);
+  clearTimeout(noticeTimer);
+  if (next !== "speaking") speech.stop();
+  if (CAPTION[next]) caption(CAPTION[next], true);
+}
+
+function addMessage(role, text) {
+  const item = document.createElement("li");
+  item.className = role;
+  item.textContent = text;
+  $("messages").append(item);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+const handlers = {
+  state: (event) => { turn = event.turn; setState(event.state); },
+  mic_level: (event) => hud.setLevel(event.level),
+  message: (event) => addMessage(event.role, event.text),
+  speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
+  network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
+  notice: (event) => {
+    caption(event.text);
+    noticeTimer = setTimeout(() => {
+      if (state === "alert") api.cancel();
+      else if (state === "idle") caption(HINT, true);
+    }, 6000);
+  },
+};
+
+window.deus = { receive: (events) => events.forEach((event) => handlers[event.name]?.(event)) };
+
+function applySettings(next) {
+  settings = next;
+  $("voice").value = next.voice;
+  $("volume").value = next.volume;
+  speech.setVolume(next.volume);
+  speech.setRobotic(next.robotic);
+  $("pin").setAttribute("aria-pressed", next.always_on_top);
+  $("model").title = `${next.provider}: ${next.models[next.provider]}`;
+  $("access").textContent = `${next.ready ? "גישה מאושרת" : "נדרש מפתח גישה"} • הצפנה פעילה`;
+}
+
+// Talking: a tap listens until silence, a hold listens until release.
+let press = null;
+
+function pressTalk() {
+  speech.open();
+  if (state === "listening") return api.finish_listening();
+  if (state === "thinking") return api.cancel();
+  press = { at: performance.now(), started: api.listen(false) };
+}
+
+async function releaseTalk() {
+  if (!press) return;
+  const { at, started } = press;
+  press = null;
+  const held = performance.now() - at >= HOLD_MS;
+  await started;
+  if (held) api.finish_listening();
+  else api.enable_auto_stop();
+}
+
+function isTyping(target) {
+  return target.closest("input, select, textarea, dialog") ||
+    (target.closest("button") && target.id !== "eye");
+}
+
+function bindControls() {
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state !== "idle" && !$("settings").open) api.cancel();
+    if (event.code !== "Space" || isTyping(event.target)) return;
+    event.preventDefault();
+    if (!event.repeat) pressTalk();
+  });
+  addEventListener("keyup", (event) => {
+    if (event.code !== "Space" || isTyping(event.target)) return;
+    event.preventDefault();
+    releaseTalk();
+  });
+  $("eye").addEventListener("pointerdown", (event) => { if (event.button === 0) pressTalk(); });
+  addEventListener("pointerup", releaseTalk);
+  addEventListener("blur", releaseTalk);
+
+  $("minimize").addEventListener("click", () => api.minimize());
+  $("close").addEventListener("click", () => api.close());
+  $("pin").addEventListener("click", () => {
+    const enabled = $("pin").getAttribute("aria-pressed") !== "true";
+    settings.always_on_top = enabled;
+    $("pin").setAttribute("aria-pressed", enabled);
+    api.set_on_top(enabled);
+  });
+
+  $("voice").addEventListener("change", async (event) => {
+    applySettings(await api.save_settings({ voice: event.target.value }));
+    event.target.blur();
+  });
+  $("volume").addEventListener("input", (event) => speech.setVolume(Number(event.target.value)));
+  $("volume").addEventListener("change", async (event) => {
+    applySettings(await api.save_settings({ volume: Number(event.target.value) }));
+    event.target.blur();
+  });
+
+  $("toggle-history").addEventListener("click", () => {
+    const open = $("history").classList.toggle("open");
+    $("history").inert = !open;
+    $("toggle-history").setAttribute("aria-expanded", open);
+    if (open) $("text").focus();
+    $("messages").scrollTop = $("messages").scrollHeight;
+  });
+  $("composer").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = $("text").value.trim();
+    if (!text) return;
+    speech.open();
+    api.ask(text);
+    $("text").value = "";
+  });
+  let armed;
+  $("clear-history").addEventListener("click", async (event) => {
+    const button = event.target;
+    if (!armed) {
+      button.textContent = "ללחוץ שוב למחיקה";
+      armed = setTimeout(() => { armed = null; button.textContent = "מחיקת היסטוריה"; }, 3000);
+      return;
+    }
+    clearTimeout(armed);
+    armed = null;
+    button.textContent = "מחיקת היסטוריה";
+    await api.clear_history();
+    $("messages").replaceChildren();
+  });
+}
+
+caption(HINT, true);
+api = await connected;
+bindControls();
+setupSettings(api, () => settings, applySettings);
+const start = await api.ready();
+applySettings(start.settings);
+start.history.forEach((message) => addMessage(message.role, message.content));
+
+if (preview) {
+  setState(preview);
+  if (preview === "listening") setInterval(() => hud.setLevel(Math.random()), 90);
+  if (preview === "speaking") {
+    hud.getBands = (n) => Float32Array.from({ length: n }, (_, i) =>
+      Math.abs(Math.sin(performance.now() / 170 + i * 0.7)) * (1 - i / n));
+    caption("אני רואה את הדפוסים שאתה מפספס.");
+  }
+  if (preview === "alert") caption("אין חיבור לשירות. בדוק את הרשת.");
+}

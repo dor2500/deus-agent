@@ -1,0 +1,131 @@
+"""Connection between Python and the page.
+
+JavaScript calls the public methods of Api. Python sends events through
+EventBus, whose single thread keeps them ordered.
+"""
+
+import json
+import logging
+import queue
+import socket
+import threading
+
+from src.agent import Agent
+from src.audio.recorder import list_microphones
+from src.config import Config
+from src.memory import Memory
+
+log = logging.getLogger(__name__)
+
+WIDTH, HEIGHT = 1280, 720
+
+
+class EventBus:
+    def __init__(self):
+        self._queue: queue.Queue[dict] = queue.Queue()
+        self._ready = threading.Event()
+
+    def emit(self, name: str, **payload) -> None:
+        self._queue.put({"name": name, **payload})
+
+    def page_ready(self) -> None:
+        self._ready.set()
+
+    def start(self, window) -> None:
+        threading.Thread(target=self._pump, args=(window,), daemon=True).start()
+
+    def _pump(self, window) -> None:
+        self._ready.wait()
+        while True:
+            batch = [self._queue.get()]
+            while not self._queue.empty():
+                batch.append(self._queue.get_nowait())
+            # Only the newest microphone level in a batch matters.
+            levels = [e for e in batch if e["name"] == "mic_level"]
+            batch = [e for e in batch if e["name"] != "mic_level"] + levels[-1:]
+            try:
+                window.run_js(f"window.deus.receive({json.dumps(batch)})")
+            except Exception:
+                log.exception("Could not deliver events to the page")
+
+
+class Api:
+    """Methods callable from JavaScript. Private names are not exposed."""
+
+    def __init__(self, config: Config, memory: Memory, bus: EventBus):
+        self._config = config
+        self._memory = memory
+        self._bus = bus
+        self._agent = Agent(config, memory, bus.emit)
+        self._window = None
+
+    def _attach(self, window) -> None:
+        self._window = window
+        # pywebview sizes the window before removing its frame, which shrinks it.
+        window.resize(WIDTH, HEIGHT)
+        self._bus.start(window)
+        threading.Thread(target=self._watch_network, daemon=True).start()
+
+    def _watch_network(self) -> None:
+        previous = None
+        while True:
+            try:
+                socket.create_connection(("speech.platform.bing.com", 443), timeout=4).close()
+                online = True
+            except OSError:
+                online = False
+            if online != previous:
+                self._bus.emit("network", online=online)
+                previous = online
+            threading.Event().wait(20)
+
+    # -- Startup and settings ----------------------------------------------
+
+    def ready(self) -> dict:
+        self._bus.page_ready()
+        return {"settings": self._config.public(), "history": self._memory.recent(200)}
+
+    def get_microphones(self) -> list[str]:
+        return list_microphones()
+
+    def save_settings(self, changes: dict) -> dict:
+        if isinstance(changes, dict):
+            self._config.update(changes)
+        return self._config.public()
+
+    def clear_history(self) -> None:
+        self._memory.clear()
+
+    # -- Conversation ------------------------------------------------------
+
+    def listen(self, auto_stop: bool) -> None:
+        self._agent.listen(bool(auto_stop))
+
+    def enable_auto_stop(self) -> None:
+        self._agent.enable_auto_stop()
+
+    def finish_listening(self) -> None:
+        self._agent.finish_listening()
+
+    def ask(self, text: str) -> None:
+        self._agent.ask(str(text))
+
+    def cancel(self) -> None:
+        self._agent.cancel()
+
+    def speech_finished(self, turn: int) -> None:
+        self._agent.speech_finished(turn)
+
+    # -- Window ------------------------------------------------------------
+
+    def set_on_top(self, enabled: bool) -> None:
+        self._window.on_top = bool(enabled)
+        self._config.update({"always_on_top": bool(enabled)})
+
+    def minimize(self) -> None:
+        self._window.minimize()
+
+    def close(self) -> None:
+        self._agent.cancel()
+        # Deferred, so this call can return to the page before it disappears.
+        threading.Timer(0.05, self._window.destroy).start()

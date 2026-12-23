@@ -1,0 +1,135 @@
+"""Loads, validates and saves config.json. Keys are encrypted at rest."""
+
+import copy
+import json
+import logging
+import os
+import threading
+from pathlib import Path
+
+from src import secrets_store
+
+log = logging.getLogger(__name__)
+
+PROVIDERS = ("gemini", "openai", "anthropic", "ollama")
+STT_PROVIDERS = ("auto", "gemini", "openai")
+VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural")
+
+DEFAULTS = {
+    "provider": "gemini",
+    "stt_provider": "auto",
+    "models": {
+        "gemini": "gemini-flash-latest",
+        "openai": "gpt-6.2-sol",
+        "anthropic": "claude-opus-5-6",
+        "ollama": "gemma3",
+    },
+    "stt_models": {"gemini": "gemini-flash-latest", "openai": "gpt-transcribe"},
+    "base_urls": {
+        "openai": "https://api.openai.com/v1",
+        "ollama": "http://localhost:11434/v1",
+    },
+    "api_keys": {"gemini": "", "openai": "", "anthropic": ""},
+    "voice": VOICES[0],
+    "voice_pitch_hz": -12,
+    "voice_rate_pct": -6,
+    "robotic": True,
+    "volume": 0.85,
+    "microphone": "",
+    "always_on_top": False,
+}
+
+_RANGES = {"volume": (0, 1), "voice_pitch_hz": (-50, 50), "voice_rate_pct": (-50, 50)}
+_CHOICES = {"provider": PROVIDERS, "stt_provider": STT_PROVIDERS, "voice": VOICES}
+
+
+def _merge(base: dict, changes: dict) -> dict:
+    """Overlay known keys of the right type on base; ignore everything else."""
+    result = copy.deepcopy(base)
+    for key, value in changes.items():
+        if key not in base:
+            continue
+        current = base[key]
+        if isinstance(current, dict):
+            if isinstance(value, dict):
+                for name, text in value.items():
+                    if name in current and isinstance(text, str):
+                        result[key][name] = text.strip()
+        elif key in _CHOICES:
+            if value in _CHOICES[key]:
+                result[key] = value
+        elif isinstance(current, bool):
+            if isinstance(value, bool):
+                result[key] = value
+        elif key in _RANGES:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                low, high = _RANGES[key]
+                result[key] = type(current)(min(high, max(low, value)))
+        elif isinstance(value, str):
+            result[key] = value
+    # An emptied model name or URL falls back to its default.
+    for key in ("models", "stt_models", "base_urls"):
+        for name, text in result[key].items():
+            result[key][name] = text or DEFAULTS[key][name]
+    return result
+
+
+class Config:
+    def __init__(self, path: Path):
+        self.path = path
+        self._lock = threading.Lock()
+        self._data = copy.deepcopy(DEFAULTS)
+        if path.exists():
+            try:
+                stored = json.loads(path.read_text(encoding="utf-8-sig"))
+                if not isinstance(stored, dict):
+                    raise ValueError("config root is not an object")
+            except (OSError, ValueError) as exc:
+                log.error("config.json is unreadable, using defaults: %s", exc)
+                # Keep the broken file so the user's edits are never lost.
+                try:
+                    path.replace(path.with_name("config.broken.json"))
+                except OSError:
+                    pass
+                return
+            keys = stored.get("api_keys")
+            has_plain = isinstance(keys, dict) and any(
+                isinstance(v, str) and v and not v.startswith(secrets_store.PREFIX)
+                for v in keys.values()
+            )
+            self._data = _merge(self._data, stored)
+            for name, value in self._data["api_keys"].items():
+                self._data["api_keys"][name] = secrets_store.decrypt(value)
+            if has_plain:
+                self._save()
+
+    def __getitem__(self, key: str):
+        with self._lock:
+            return copy.deepcopy(self._data[key])
+
+    def api_key(self, provider: str) -> str:
+        return self["api_keys"].get(provider) or os.environ.get(f"{provider.upper()}_API_KEY", "")
+
+    def ready(self) -> bool:
+        provider = self["provider"]
+        return provider == "ollama" or bool(self.api_key(provider))
+
+    def update(self, changes: dict) -> None:
+        with self._lock:
+            self._data = _merge(self._data, changes)
+            self._save()
+
+    def _save(self) -> None:
+        stored = copy.deepcopy(self._data)
+        stored["api_keys"] = {k: secrets_store.encrypt(v) for k, v in stored["api_keys"].items()}
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(stored, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(temporary, self.path)
+
+    def public(self) -> dict:
+        """Settings for the UI. Key values never leave Python."""
+        with self._lock:
+            data = copy.deepcopy(self._data)
+        data["has_key"] = {name: bool(self.api_key(name)) for name in data.pop("api_keys")}
+        data["ready"] = self.ready()
+        return data
