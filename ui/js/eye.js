@@ -45,12 +45,18 @@ export class EyeHud {
     new ResizeObserver(resize).observe(canvas);
     resize();
     this.last = performance.now();
-    const loop = (time) => {
+    this.loop = (time) => {
       this.frame(Math.min(0.1, (time - this.last) / 1000));
       this.last = time;
-      requestAnimationFrame(loop);
+      this.next = requestAnimationFrame(this.loop);
     };
-    requestAnimationFrame(loop);
+    this.setVisible(true);
+  }
+
+  /** Drawing stops in the tray, where nobody sees it. */
+  setVisible(visible) {
+    cancelAnimationFrame(this.next);
+    if (visible) this.next = requestAnimationFrame(this.loop);
   }
 
   setState(state) {

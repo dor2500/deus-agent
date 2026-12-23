@@ -4,6 +4,7 @@ JavaScript calls the public methods of Api. Python sends events through
 EventBus, whose single thread keeps them ordered.
 """
 
+import base64
 import json
 import logging
 import queue
@@ -11,6 +12,7 @@ import socket
 import threading
 
 from native import MAC, voice
+from native import tray
 from native import window as window_system
 from src import brain, updates
 from src.agent import Agent
@@ -19,12 +21,14 @@ from src.audio.recorder import list_microphones
 from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
-from tools import computer
+from src.paths import resource_root
+from tools import camera, computer
 
 log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1280, 720
 _UPDATE_CHECK_SECONDS = 6 * 60 * 60
+_CAMERA_SECONDS = 15  # Some cameras need several seconds to start.
 
 
 class EventBus:
@@ -63,27 +67,43 @@ class Api:
         self._config = config
         self._memory = memory
         self._bus = bus
-        self._agent = Agent(config, memory, bus.emit, self._on_wake)
+        self._agent = Agent(config, memory, bus.emit, self._on_wake, self._on_false_wake)
         self._window = None
-        self._minimized = False
+        self._tray = None
+        self._hidden = False
+        self._came_for_wake = False
+        self._pictures: queue.Queue[tuple[int, str, str]] = queue.Queue()
+        self._picture_id = 0
+        camera.is_on = lambda: config["camera"]
+        camera._take = self._take_picture
         self._updating = threading.Lock()
 
     def _on_wake(self) -> None:
-        # Brings a minimized window back, so the eye is visible while listening.
-        if self._window and self._minimized:
-            self._window.restore()
+        # Brings the window back from the tray, so the eye is visible while listening.
+        self._came_for_wake = self._hidden
+        if self._hidden:
+            self._show()
+
+    def _on_false_wake(self) -> None:
+        if self._came_for_wake:
+            self.minimize()
 
     def _attach(self, window) -> None:
         self._window = window
-        window.events.minimized += lambda: self._set_minimized(True)
-        window.events.restored += lambda: self._set_minimized(False)
         # pywebview sizes the window before removing its frame, which shrinks it.
         window.resize(WIDTH, HEIGHT)
+        self._tray = tray.Tray(
+            window, str(resource_root() / "assets" / "deus_eye.ico"), self._show, self.close,
+            self.minimize, self._set_visible)
         self._bus.start(window)
         threading.Thread(target=self._watch_network, daemon=True).start()
 
-    def _set_minimized(self, minimized: bool) -> None:
-        self._minimized = minimized
+    def _set_visible(self, visible: bool) -> None:
+        self._hidden = not visible
+        self._bus.emit("visible", visible=visible)
+
+    def _show(self) -> None:
+        self._tray.show(self._config["always_on_top"])
 
     def _watch_network(self) -> None:
         previous = None
@@ -220,6 +240,25 @@ class Api:
     def speech_finished(self, turn: int) -> None:
         self._agent.speech_finished(turn)
 
+    # -- Camera ------------------------------------------------------------
+
+    def _take_picture(self) -> bytes:
+        self._picture_id += 1
+        self._bus.emit("camera", id=self._picture_id)
+        while True:
+            try:
+                number, data, problem = self._pictures.get(timeout=_CAMERA_SECONDS)
+            except queue.Empty:
+                raise OSError("the camera did not answer") from None
+            if number == self._picture_id:  # Not a late answer to an earlier request.
+                break
+        if problem:
+            raise OSError(problem)
+        return base64.b64decode(data)
+
+    def camera_picture(self, number: int, data: str, problem: str) -> None:
+        self._pictures.put((number, data, problem))
+
     # -- Window ------------------------------------------------------------
 
     def set_on_top(self, enabled: bool) -> None:
@@ -227,7 +266,9 @@ class Api:
         self._config.update({"always_on_top": bool(enabled)})
 
     def minimize(self) -> None:
-        self._window.minimize()
+        """Hide in the tray, where DEUS keeps listening."""
+        self._tray.hide("אמור \"דאוס\" כדי להעיר אותי, או לחץ על הסמל."
+                        if self._agent.is_waking() else "לחיצה על הסמל פותחת אותי.")
 
     def close(self) -> None:
         self._agent.cancel()

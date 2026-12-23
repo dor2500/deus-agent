@@ -14,7 +14,7 @@ from typing import Callable, Iterator
 from src import brain, shortcuts
 from src.audio import local_whisper, stt, tts
 from src.audio.recorder import Recorder
-from src.audio.wake import WakeListener, strip_phrase
+from src.audio.wake import WakeListener, called_by_name, strip_phrase
 from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
@@ -24,11 +24,13 @@ from tools import consent, profile, registry, screen
 log = logging.getLogger(__name__)
 
 CONTEXT_MESSAGES = 24
+PRESENT = "כן, אני כאן."
 
 
 class Agent:
     def __init__(self, config: Config, memory: Memory, emit: Callable[..., None],
-                 on_wake: Callable[[], None] = lambda: None):
+                 on_wake: Callable[[], None] = lambda: None,
+                 on_false_wake: Callable[[], None] = lambda: None):
         self.config = config
         self.memory = memory
         profile.bind(config, memory)
@@ -39,8 +41,11 @@ class Agent:
         self._turn = 0
         self._recorder: Recorder | None = None
         self._on_wake = on_wake
+        self._on_false_wake = on_false_wake
         self._wake: WakeListener | None = None
         self._woken = False
+        self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
+        self._called = False  # Called without a request, so one is still expected.
 
     # -- Turn bookkeeping --------------------------------------------------
 
@@ -48,6 +53,7 @@ class Agent:
         """Invalidate whatever is running and enter a new turn."""
         with self._lock:
             self._turn += 1
+            self._called = False
             if self._recorder:
                 self._recorder.stop()
                 self._recorder = None
@@ -96,10 +102,14 @@ class Agent:
             else:
                 self._emit("wake_status", active=False)
 
+    def is_waking(self) -> bool:
+        return self._wake is not None
+
     def _wake_up(self) -> None:
         with self._lock:
             if self.state is not State.IDLE or not self._wake:
                 return
+            self._sure = self._wake.sure
             self._emit("wake")
             self.listen(True, self._wake.take)
         self._on_wake()
@@ -133,13 +143,13 @@ class Agent:
                 return
             turn = self._turn
             recorder, self._recorder = self._recorder, None
-            woken = self._woken
+            woken, sure = self._woken, self._sure
             wav = recorder.stop()
             if wav is None:
                 self._advance(turn, State.IDLE, ("notice", {"text": "לא שמעתי דבר."}))
                 return
             self._set_state(State.THINKING)
-        threading.Thread(target=self._run, args=(turn, None, wav, woken), daemon=True).start()
+        threading.Thread(target=self._run, args=(turn, None, wav, woken, sure), daemon=True).start()
 
     def ask(self, text: str) -> None:
         text = text.strip()[:8000]
@@ -152,17 +162,29 @@ class Agent:
 
     def speech_finished(self, turn: int) -> None:
         if self.state is State.SPEAKING:
-            if self._advance(turn, State.IDLE) and consent.question():
-                self.listen(True)  # Hear the yes or no without a wake phrase.
+            called, self._called = self._called, False
+            if self._advance(turn, State.IDLE) and (called or consent.question()):
+                self.listen(True)  # Hear the request, or the yes or no, without a wake phrase.
 
     # -- Worker ------------------------------------------------------------
 
-    def _run(self, turn: int, text: str | None, wav: bytes | None, woken: bool = False) -> None:
+    def _run(self, turn: int, text: str | None, wav: bytes | None, woken: bool = False,
+             sure: bool = True) -> None:
         try:
             if text is None:
                 text = stt.transcribe(self.config, wav)
-                if woken:
+                if woken and not sure and not called_by_name(text):
+                    # Somebody only mentioned him. The words are dropped here.
+                    log.info("Not a call after all")
+                    if self._advance(turn, State.IDLE):
+                        self._on_false_wake()
+                    return
+                if woken and text:
                     text = strip_phrase(text)
+                    if not text:
+                        self._called = True
+                        self._speak(turn, PRESENT)
+                        return
                 if not text:
                     self._advance(turn, State.IDLE, ("notice", {"text": "לא הצלחתי להבין. נסה שוב."}))
                     return

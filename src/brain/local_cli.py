@@ -68,7 +68,7 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None)
         installed = ", ".join(sorted(computer.apps()))[:MAX_APPS]
         head += f"\n\n{_PROTOCOL}{json.dumps(actions, ensure_ascii=False)}\nהתוכנות המותקנות: {installed}"
     if screen.current():
-        head += f"\n\n{screen.NOTE}"
+        head += f"\n\n{screen.current().note}"
     tail = f"\n\nענה עכשיו כדאוס על דברי המשתמש:\n{question}"
     if results:
         done = json.dumps(results, ensure_ascii=False)[:MAX_RESULTS]

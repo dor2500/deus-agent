@@ -44,6 +44,26 @@ def set_on_top(window, enabled: bool) -> None:
         handle, wintypes.HWND(_TOPMOST if enabled else _NOT_TOPMOST), 0, 0, 0, 0, _KEEP_PLACE)
 
 
+def allow_camera(window, allowed) -> None:
+    """Answer the page's camera request from DEUS's own setting instead of a browser prompt."""
+    def answer(_, request):
+        if str(request.PermissionKind) == "Camera":
+            from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState as Permission
+
+            request.State = Permission.Allow if allowed() else Permission.Deny
+            request.Handled = True
+
+    def listen():
+        from System import Action
+
+        def work():
+            window.native.browser.webview.CoreWebView2.PermissionRequested += answer
+
+        window.native.BeginInvoke(Action(work))
+
+    window.events.loaded += listen
+
+
 def is_installed(program: Path) -> bool:
     """Whether the installer put this copy here. A portable file cannot be replaced by it."""
     return program.with_name("unins000.exe").exists()

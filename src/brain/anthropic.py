@@ -11,7 +11,7 @@ from tools import registry, screen
 
 def _picture(seen: screen.Picture) -> list[dict]:
     source = {"type": "base64", "media_type": seen.mime, "data": seen.base64}
-    return [{"type": "image", "source": source}, {"type": "text", "text": screen.NOTE}]
+    return [{"type": "image", "source": source}, {"type": "text", "text": seen.note}]
 
 
 def reply(config: Config, history: list[dict], tools: list) -> str:

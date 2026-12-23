@@ -12,7 +12,7 @@ from tools import registry, screen
 def _picture(seen: screen.Picture) -> dict:
     return {"role": "user", "content": [
         {"type": "image_url", "image_url": {"url": f"data:{seen.mime};base64,{seen.base64}"}},
-        {"type": "text", "text": screen.NOTE}]}
+        {"type": "text", "text": seen.note}]}
 
 
 def reply(

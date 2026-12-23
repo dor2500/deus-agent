@@ -62,6 +62,7 @@ export function setupSettings(api, getSettings, apply) {
     field.rate.value = settings.speech_rate;
     field.metallic.checked = settings.metallic;
     field.wake_word.checked = settings.wake_word;
+    field.camera.checked = settings.camera;
     field.user_name.value = settings.user_name;
     showFacts(settings.facts);
     showProvider();
@@ -131,6 +132,7 @@ export function setupSettings(api, getSettings, apply) {
       speech_rate: Number(field.rate.value),
       metallic: field.metallic.checked,
       wake_word: field.wake_word.checked,
+      camera: field.camera.checked,
       user_name: field.user_name.value.trim(),
       ...drafts,
     }));

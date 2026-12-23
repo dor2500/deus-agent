@@ -90,3 +90,36 @@ def test_split_sentences():
     assert split_sentences("**כן.** אני רואה את הכול מכאן. סוף הדרך קרוב.") == [
         "כן. אני רואה את הכול מכאן.", "סוף הדרך קרוב."]
     assert split_sentences("... \n !") == []
+
+
+def hear(agent, monkeypatch, text, sure):
+    monkeypatch.setattr(agent_module.stt, "transcribe", lambda _c, _w: text)
+    agent._run(agent._begin(State.THINKING), None, b"", True, sure)
+
+
+def test_a_mention_of_the_name_is_dropped(rig, monkeypatch):
+    agent, memory, events = rig
+    returned = []
+    agent._on_false_wake = lambda: returned.append(True)
+    monkeypatch.setattr(agent_module.brain, "think", lambda *_: pytest.fail("must not be sent"))
+    hear(agent, monkeypatch, "דאוס היא סדרה מעולה", sure=False)
+    assert returned and agent.state is State.IDLE and memory.recent() == []
+    assert not [e for e in events if e[0] in ("message", "notice")]
+
+
+def test_calling_without_a_request_gets_an_answer_and_an_open_ear(rig, monkeypatch):
+    agent, _, events = rig
+    listened = []
+    monkeypatch.setattr(agent, "listen", listened.append)
+    hear(agent, monkeypatch, "שלום דאוס", sure=False)
+    assert events[-1][1]["text"] == agent_module.PRESENT
+    agent.speech_finished(events[-1][1]["turn"])
+    assert listened == [True]
+
+
+def test_request_after_the_name_is_answered(rig, monkeypatch):
+    agent, _, _ = rig
+    asked = []
+    monkeypatch.setattr(agent_module.brain, "think", lambda _c, history: asked.append(history[-1]["content"]) or "בסדר.")
+    hear(agent, monkeypatch, "דאוס, ספר לי בדיחה", sure=False)
+    assert asked == ["ספר לי בדיחה"]

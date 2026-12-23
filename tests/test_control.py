@@ -10,7 +10,7 @@ import pytest
 from native import apps
 from src import brain, shortcuts
 from src.audio.recorder import BLOCK, RATE
-from src.audio.wake import PhraseDetector, is_phrase, strip_phrase
+from src.audio.wake import PhraseDetector, called_by_name, is_phrase, may_be_call, strip_phrase
 from src.brain import local_cli
 from src.errors import DeusError
 from tools import computer, registry
@@ -28,7 +28,28 @@ def test_other_speech_is_ignored(text):
     assert not is_phrase(text)
 
 
+@pytest.mark.parametrize("text", ["Dose", "Dous", "Shalom Dows", "Hello Deus", "Okay, Dows", "Bucket of Douse", "Dows Tito"])
+def test_other_calls(text):
+    assert may_be_call(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Shalom Dana", "Dows Zotsiba", "Dous is it Ramu?", "Those are nice", "Does it work", "Thank you", "Hello, how are you?",
+    "Dossim Garimpo", "Dosh Natishala", "Right the Immolate Dows", "The odds should not ban us"])
+def test_ordinary_speech_is_not_a_call(text):
+    assert not may_be_call(text)
+
+
+@pytest.mark.parametrize("text, called", [
+    ("דאוס", True), ("שלום דאוס, מה השעה", True), ("מה שלומך דאוס?", True), ("בוקר טוב, דאוס.", True),
+    ("דאוס היא סדרה מעולה", False), ("ראיתי את דאוס אתמול", False), ("דיברנו על דאוס", False), ("שלום לכולם", False)])
+def test_hebrew_text_confirms_a_call(text, called):
+    assert called_by_name(text) is called
+
+
 @pytest.mark.parametrize("text, command", [
+    ("שלום דאוס, תנגן לי שיר", "תנגן לי שיר"), ("בוקר טוב דאוס", ""), ("דאוס, אתה שם?", ""), ("דאוס תתעורר", ""),
+    ("דאוס תקשיב לשיר הזה", "תקשיב לשיר הזה"), ("מה שלומך דאוס?", "מה שלומך דאוס?"),
     ("היי דאוס, תפתח לי כרום", "תפתח לי כרום"),
     ("היי, דאוס. מה השעה?", "מה השעה?"),
     ("דאוס תגביר", "תגביר"),

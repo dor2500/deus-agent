@@ -28,7 +28,7 @@ def text_of(steps: list[dict]) -> str:
 
 def _picture(seen: screen.Picture) -> dict:
     return {"type": "user_input", "content": [
-        {"type": "image", "data": seen.base64, "mime_type": seen.mime}, {"type": "text", "text": screen.NOTE}]}
+        {"type": "image", "data": seen.base64, "mime_type": seen.mime}, {"type": "text", "text": seen.note}]}
 
 
 def reply(config: Config, history: list[dict], tools: list) -> str:

@@ -29,6 +29,11 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   pointer-events: none; z-index: 1;
 }
+#camera {
+  position: absolute; bottom: 104px; left: 28px; width: 208px; border-radius: 12px;
+  border: 1px solid var(--accent); z-index: 2; pointer-events: none;
+}
+#camera[hidden] { display: none; }
 #caption.hint { font-size: 16px; color: var(--muted); }
 
 .icon {

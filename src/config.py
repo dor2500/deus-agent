@@ -46,6 +46,7 @@ DEFAULTS = {
     "volume": 0.85,
     "microphone": "",
     "wake_word": True,
+    "camera": False,
     "user_name": "",
     "always_on_top": False,
 }

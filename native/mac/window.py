@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import AppKit
+import objc
 
 # pywebview chooses the engine of macOS by itself.
 ENGINE = None
@@ -55,6 +56,21 @@ def claim_single_instance(_title: str, folder: Path):
 
 def set_on_top(window, enabled: bool) -> None:
     window.on_top = enabled
+
+
+def allow_camera(_window, allowed) -> None:
+    """Answer the page's camera request from DEUS's own setting. macOS itself still asks once."""
+    # The page view looks for this method once, when it is created.
+    from webview.platforms.cocoa import BrowserView
+
+    def answer(_self, _view, _origin, _frame, kind, decide):
+        # Kind 0 is the camera alone. Decision 1 grants, 2 denies.
+        decide(1 if kind == 0 and allowed() else 2)
+
+    objc.classAddMethods(BrowserView.BrowserDelegate, [objc.selector(
+        answer,
+        selector=b"webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:",
+        signature=b"v@:@@@q@?")])
 
 
 def _bundle(program: Path) -> Path | None:

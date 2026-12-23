@@ -41,7 +41,8 @@ else:
             "NSAppSleepDisabled": True,
             # The interface is served to its own window from this computer.
             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
-            "NSMicrophoneUsageDescription": "דאוס מקשיב כדי לשמוע את הבקשות שלך ואת \"היי דאוס\".",
+            "NSMicrophoneUsageDescription": "דאוס מקשיב כדי לשמוע את הבקשות שלך ומתי קוראים לו.",
+            "NSCameraUsageDescription": "דאוס מסתכל במצלמה רק כשביקשת, ורק אם הדלקת אותה בהגדרות.",
             "NSDesktopFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",
             "NSDocumentsFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",
             "NSDownloadsFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",

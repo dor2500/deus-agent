@@ -3,10 +3,11 @@ import { EyeHud } from "./eye.js";
 import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
 import { setupUpdates } from "./updates.js";
+import { takePicture } from "./camera.js";
 
 const $ = (id) => document.getElementById(id);
 const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
-const WAKE_HINT = "אמור \"היי דאוס\", או לחץ על העין";
+const WAKE_HINT = "אמור \"דאוס\" או \"היי דאוס\", או לחץ על העין";
 const HOLD_MS = 350;
 const STATUS = {
   idle: "פעיל", listening: "מאזין", thinking: "מעבד נתונים", speaking: "מדבר", alert: "התראה",
@@ -58,6 +59,7 @@ const handlers = {
   message: (event) => addMessage(event.role, event.text),
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
+  visible: ({ visible }) => hud.setVisible(visible),
   wake: () => { speech.chime(); hud.eye?.splash(); },
   wake_status: (event) => {
     waking = event.active;
@@ -65,6 +67,11 @@ const handlers = {
   },
   speech_model: (event) => showSpeechModel(event),
   looking: () => { if (state === "thinking") caption("מסתכל על המסך...", true); },
+  camera: async ({ id }) => {
+    if (state === "thinking") caption("מסתכל במצלמה...", true);
+    const { data = "", problem = "" } = await takePicture($("camera"));
+    api.camera_picture(id, data, problem);
+  },
   update: (event) => showUpdate(event),
   notice: (event) => {
     caption(event.text);

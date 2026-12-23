@@ -32,6 +32,8 @@ def main() -> None:
         "--disable-background-timer-throttling",
         "--disable-renderer-backgrounding",
         "--disable-backgrounding-occluded-windows",
+        # One photo needs no graphics card, and some drivers end the camera at once on that path.
+        "--disable-features=MediaFoundationD3D11VideoCapture,ZeroCopyVideoCapture",
     )).strip()
     folder = data_dir()
     logging.getLogger("comtypes").setLevel(logging.WARNING)
@@ -60,6 +62,7 @@ def main() -> None:
         on_top=config["always_on_top"],
         background_color="#03080c",
     )
+    window_system.allow_camera(window, lambda: config["camera"])
     webview.start(api._attach, window, gui=window_system.ENGINE, localization=window_system.MENU)
 
 

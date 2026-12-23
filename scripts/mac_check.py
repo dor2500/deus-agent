@@ -207,6 +207,54 @@ def sound_needs_no_click():
     assert "state running" in done.stdout, (done.stdout, done.stderr[-800:])
 
 
+_TRAY = """
+import sys, time
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root))
+import AppKit, webview
+from webview.platforms.cocoa import BrowserView
+from native.mac import tray, window as window_system
+from src.server import serve
+seen, asked = [], []
+
+def look(window):
+    app = AppKit.NSApplication.sharedApplication()
+    time.sleep(2)
+    icon = tray.Tray(window, str(root / "assets" / "deus_eye.ico"), lambda: None, lambda: None, lambda: None, seen.append)
+    time.sleep(1)
+    print("icon", icon._item.button().image() is not None, flush=True)
+    icon.hide("")
+    time.sleep(2)
+    print("hidden", bool(app.isHidden()), flush=True)
+    print("page alive", window.evaluate_js("1 + 1"), flush=True)
+    icon.show(False)
+    time.sleep(2)
+    print("back", not app.isHidden(), bool(window.native.isVisible()), seen, flush=True)
+    window.evaluate_js("window.r = 'waiting'; navigator.mediaDevices ? navigator.mediaDevices.getUserMedia({video: true})"
+                       ".then(() => { r = 'video'; }, (e) => { r = e.name; }) : r = 'no mediaDevices'; 1")
+    time.sleep(4)
+    print("camera", window.evaluate_js("isSecureContext + ' ' + r"), "asked", asked, flush=True)
+    window.destroy()
+
+window = webview.create_window("Tray", serve(root) + "/ui/js/camera.js", frameless=True)
+window_system.allow_camera(window, lambda: asked.append(1) or True)
+print("delegate", BrowserView.BrowserDelegate.instancesRespondToSelector_(
+    b"webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:"), flush=True)
+webview.start(look, window)
+"""
+
+
+@check
+def menu_bar_and_camera():
+    done = subprocess.run([sys.executable, "-c", _TRAY, str(ROOT)], capture_output=True, text=True, timeout=90)
+    out = done.stdout
+    for expected in ("delegate True", "icon True", "hidden True", "page alive 2", "back True True [False, True]", "camera true"):
+        assert expected in out, (expected, out, done.stderr[-1500:])
+    assert "no mediaDevices" not in out, out
+    return out.splitlines()[-1]
+
+
 # The packaged app, opened with an almost empty environment as Finder does.
 place = OUT / "place" / "DEUS.app"
 shutil.rmtree(place.parent, ignore_errors=True)

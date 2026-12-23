@@ -36,6 +36,7 @@ _OTHER = re.compile(r"(?:מסך|צג) ה?(?:שני|אחר|נוסף)")
 class Picture:
     data: bytes
     mime: str
+    note: str = NOTE
 
     @property
     def base64(self) -> str:
@@ -57,12 +58,21 @@ def current() -> Picture | None:
 def begin(text: str) -> None:
     """Forget the last picture. Look at once when the user clearly asks about the screen."""
     global _picture
+    from tools import camera
+
     _picture = None
-    if _ASKS.search(text) and not _NOT_A_LOOK.search(text):
-        try:
+    try:
+        if camera.asked(text):
+            camera.look_through_camera()
+        elif _ASKS.search(text) and not _NOT_A_LOOK.search(text):
             look_at_screen("other" if _OTHER.search(text) else "front")
-        except OSError:
-            log.exception("Could not capture the screen")
+    except OSError:
+        log.exception("Could not take a picture")
+
+
+def attach(picture: Picture) -> None:
+    global _picture
+    _picture = picture
 
 
 def forget() -> None:
@@ -79,7 +89,6 @@ def forget() -> None:
     action=True,
 )
 def look_at_screen(monitor: str) -> dict:
-    global _picture
     if eyes.blocked():
         return {"error": eyes.blocked()}
     on_look()
@@ -88,5 +97,5 @@ def look_at_screen(monitor: str) -> dict:
         front, others = _monitors(window[0] if window else None)
         if monitor == "other" and not others:
             return {"error": "there is only one monitor"}
-        _picture = Picture(*_capture(others[0] if monitor == "other" else front))
+        attach(Picture(*_capture(others[0] if monitor == "other" else front)))
     return {"picture": "attached", "active_window": window[1] if window and monitor != "other" else ""}

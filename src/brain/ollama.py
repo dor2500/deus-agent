@@ -47,5 +47,5 @@ def reply(config: Config, history: list[dict], tools: list) -> str:
     if "vision" not in model.get("capabilities", ["vision"]):
         if screen.current():
             raise DeusError("המודל שב-Ollama לא יודע לראות תמונות. בחר מודל אחר בהגדרות.", "ollama: no vision")
-        usable = [t for t in usable if t.name != "look_at_screen"]
+        usable = [t for t in usable if t.name not in ("look_at_screen", "look_through_camera")]
     return openai_compat.reply(config, history, usable, "ollama", model["name"])
