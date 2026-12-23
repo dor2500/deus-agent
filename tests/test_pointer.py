@@ -71,7 +71,7 @@ def test_password_fields_are_left_alone(screen, monkeypatch):
 
 
 def test_command_windows_need_approval(screen):
-    screen[1][0] = (7, "Terminal", "WindowsTerminal")
+    screen[1][0] = (7, "shell", "Terminal" if MAC else "WindowsTerminal")
     pointer.type_text("del x")
     assert screen[0] == [] and "del x" in consent.question()
 

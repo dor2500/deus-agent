@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from src import brain
-from native import voice
+from native import status, voice
 from src import downloads
 from src.audio import local_voice, local_whisper, models, stt, tts
 from src.brain import local_cli, ollama
@@ -26,6 +26,8 @@ HISTORY = [
 def tools(monkeypatch):
     """Pretend Claude and Codex are installed and record how they are run."""
     replies, runs = {}, []
+    # macOS reads these numbers through command-line programs too.
+    monkeypatch.setattr(status, "read", lambda: {"memory_total_gb": 16})
     monkeypatch.setattr(local_cli, "find", lambda p: f"{p}.exe" if p in ("claude", "codex") else None)
 
     def run(command, **kwargs):
