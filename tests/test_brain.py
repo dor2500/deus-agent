@@ -5,7 +5,7 @@ import pytest
 
 from src import brain
 from src.audio import stt
-from src.brain import anthropic, gemini, openai_compat
+from src.brain import anthropic, gemini, local_cli, ollama, openai_compat
 from src.errors import DeusError
 from tools import registry
 
@@ -25,6 +25,9 @@ def scripted(monkeypatch, module, *responses):
 
 
 def test_missing_key_is_reported_in_hebrew(config):
+    with pytest.raises(DeusError, match="לא נמצאה בינה"):
+        brain.think(config, HISTORY)
+    config.update({"provider": "gemini"})
     with pytest.raises(DeusError, match="מפתח"):
         brain.think(config, HISTORY)
 
@@ -45,6 +48,7 @@ def test_gemini_tool_loop_returns_steps_unchanged(config, monkeypatch):
 
 def test_openai_tool_loop(config, monkeypatch):
     config.update({"provider": "ollama"})
+    monkeypatch.setattr(ollama, "_models", lambda _config: [{"name": "gemma3:latest", "capabilities": ["tools"]}])
     call = {"id": "c1", "type": "function", "function": {"name": "get_current_time", "arguments": "{}"}}
     sent = scripted(
         monkeypatch, openai_compat,

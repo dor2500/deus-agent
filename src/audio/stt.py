@@ -1,7 +1,8 @@
-"""Hebrew speech-to-text through Gemini or an OpenAI-compatible service."""
+"""Hebrew speech-to-text: on this computer, or through Gemini or OpenAI."""
 
 import base64
 
+from src.audio import local_whisper
 from src.brain import gemini
 from src.config import Config
 from src.errors import DeusError, post
@@ -16,15 +17,29 @@ _PROMPT = (
 
 def _provider(config: Config) -> str:
     chosen = config["stt_provider"]
-    candidates = ("gemini", "openai") if chosen == "auto" else (chosen,)
+    candidates = ("local", "gemini", "openai") if chosen == "auto" else (chosen,)
     for name in candidates:
-        if config.api_key(name):
+        if local_whisper.find() if name == "local" else config.api_key(name):
             return name
-    raise DeusError("זיהוי דיבור דורש מפתח של Gemini או OpenAI. הזן אותו בהגדרות.")
+    if chosen in ("gemini", "openai"):
+        raise DeusError("לזיהוי הדיבור שנבחר נדרש מפתח API. אפשר לבחור \"אוטומטי\" בהגדרות.")
+    raise DeusError("כדי לדבר צריך להוריד פעם אחת את זיהוי הדיבור. פתח את ההגדרות.")
+
+
+def check(config: Config) -> None:
+    """Raise now, rather than after the user has finished talking."""
+    _provider(config)
+
+
+def preload(config: Config) -> None:
+    if config["stt_provider"] in ("auto", "local"):
+        local_whisper.preload()
 
 
 def transcribe(config: Config, wav: bytes) -> str:
     provider = _provider(config)
+    if provider == "local":
+        return local_whisper.transcribe(wav)
     model = config["stt_models"][provider]
     if provider == "gemini":
         steps = gemini.interact(

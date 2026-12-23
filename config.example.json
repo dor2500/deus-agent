@@ -1,11 +1,14 @@
 {
-  "provider": "gemini",
+  "provider": "auto",
   "stt_provider": "auto",
   "models": {
+    "claude": "sonnet",
+    "antigravity": "",
+    "codex": "",
     "gemini": "gemini-flash-latest",
     "openai": "gpt-6.2-sol",
     "anthropic": "claude-opus-5-6",
-    "ollama": "gemma3"
+    "ollama": ""
   },
   "stt_models": {
     "gemini": "gemini-flash-latest",

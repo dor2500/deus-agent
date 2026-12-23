@@ -1,4 +1,4 @@
-"""Any OpenAI-compatible chat endpoint, including a local Ollama."""
+"""Any OpenAI-compatible chat endpoint."""
 
 import json
 
@@ -9,8 +9,10 @@ from src.persona import SYSTEM_PROMPT
 from tools import registry
 
 
-def reply(config: Config, history: list[dict], tools: list) -> str:
-    provider = config["provider"]
+def reply(
+    config: Config, history: list[dict], tools: list, provider: str = "openai", model: str = ""
+) -> str:
+    model = model or config["models"][provider]
     key = config.api_key(provider)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     url = config["base_urls"][provider].rstrip("/") + "/chat/completions"
@@ -24,7 +26,9 @@ def reply(config: Config, history: list[dict], tools: list) -> str:
         for t in tools
     ]
     for _ in range(MAX_TOOL_ROUNDS):
-        body = {"model": config["models"][provider], "messages": messages, "tools": declarations}
+        body = {"model": model, "messages": messages}
+        if declarations:
+            body["tools"] = declarations
         data = post(url, headers=headers, json=body)
         try:
             message = data["choices"][0]["message"]

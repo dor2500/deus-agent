@@ -2,9 +2,11 @@
 // add ?state=thinking (or any state) to preview it.
 
 const mockSettings = {
-  provider: "gemini", stt_provider: "auto", voice: "he-IL-AvriNeural", volume: 0.85,
+  provider: "auto", stt_provider: "auto", voice: "he-IL-AvriNeural", volume: 0.85,
   voice_pitch_hz: -12, robotic: true, microphone: "", always_on_top: false, ready: true,
-  models: { gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "gemma3" },
+  installed: { claude: true, antigravity: true, codex: false, ollama: true },
+  local_speech: true, windows_voice: true,
+  models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
   base_urls: { openai: "https://api.openai.com/v1", ollama: "http://localhost:11434/v1" },
   has_key: { gemini: true, openai: false, anthropic: false },
 };

@@ -12,7 +12,9 @@
 
 - **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול עמוק.
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
-- **בחירת ספק:** Gemini, כל שירות תואם OpenAI, Anthropic או Ollama מקומי.
+- **בלי מפתח API:** דאוס משתמש בבינה שכבר מותקנת במחשב: Claude Code, Antigravity (Gemini), Codex או Ollama. אם אחת לא זמינה, הוא עובר לבאה.
+- **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
+- **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
 - **זיכרון:** היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
 - **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows ונפתחים רק בחשבון שלך.
 
@@ -25,7 +27,7 @@
 ## איך משתמשים
 
 1. מפעילים את `DEUS.exe`. אין צורך בהתקנה.
-2. פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה), בוחרים ספק ומזינים מפתח API. מפתח Gemini אחד מספיק גם לזיהוי הדיבור וגם לתשובות.
+2. בפעם הראשונה, פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה) ומורידים את זיהוי הדיבור, 1.6GB. אם המודל כבר נמצא במטמון של Hugging Face, דאוס משתמש בו בלי הורדה.
 3. מקישים על רווח או לוחצים על העין ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
 
 | פעולה | מקש |
@@ -39,7 +41,7 @@
 
 ## פרטיות
 
-ההקלטה נשלחת לספק זיהוי הדיבור, והשיחה נשלחת לספק הבינה שבחרת. טקסט התשובות נשלח לשירות הדיבור של Microsoft. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
+ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama היא נשארת במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft, אלא אם בחרת בקול של Windows. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
 
 </div>
 
@@ -73,7 +75,9 @@ GitHub Actions builds every push to `main` as an artifact. Pushing a `v*` tag al
 
 Settings live in `%LOCALAPPDATA%\DEUS\config.json`. A `config.json` placed next to the executable switches it to portable mode. See [config.example.json](config.example.json) for every field. Plain-text keys are encrypted with DPAPI the first time the file is loaded, so an encrypted file works only for the same Windows user. `GEMINI_API_KEY`, `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are used when no key is saved.
 
-Anthropic and Ollama do not transcribe audio here, so voice input with them also needs a Gemini or OpenAI key.
+No API key is needed. With `"provider": "auto"`, DEUS tries the installed tools in this order: Claude Code, Antigravity (`agy`), Codex, Ollama, and then any provider with a saved key. A tool that fails, for example because its quota ran out, moves to the end of the list for ten minutes. The tools use their own sign-in and run in an empty folder: Claude with all tools disabled, Codex and Antigravity in their sandboxes.
+
+Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2). None of the command-line tools produce speech, so the voice comes from Microsoft's online voices, with the Hebrew voice built into Windows as the offline fallback.
 
 ## Layout
 

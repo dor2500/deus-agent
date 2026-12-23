@@ -4,3 +4,5 @@ sounddevice==0.5.6
 numpy==2.5.5
 requests==2.34.2
 anthropic==2.25.0
+faster-whisper==1.2.1
+comtypes==1.5.1

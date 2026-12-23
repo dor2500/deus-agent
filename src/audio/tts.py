@@ -1,16 +1,25 @@
-"""Hebrew text-to-speech through edge-tts."""
+"""Hebrew text-to-speech through edge-tts, with the Windows voice as a fallback."""
 
 import asyncio
+import logging
 import re
+import time
 
 import aiohttp
 import edge_tts
 from edge_tts.exceptions import EdgeTTSException
 
-from src.config import Config
+from src.audio import windows_voice
+from src.config import WINDOWS_VOICE, Config
 from src.errors import DeusError
 
+log = logging.getLogger(__name__)
+
 HEDGE_SECONDS = 2.5
+GIVE_UP_SECONDS = 5.5
+# After a failure, stay on the Windows voice for a while instead of mixing voices.
+PAUSE_SECONDS = 60
+_online_again_at = 0.0
 _MARKUP = re.compile(r"[*_`#>|~]+")
 _URL = re.compile(r"https?://\S+")
 
@@ -60,10 +69,23 @@ async def _hedged(*args: str) -> bytes:
 
 
 def synthesize(config: Config, text: str) -> bytes:
-    """Return MP3 bytes."""
+    """Return MP3 or WAV bytes."""
+    global _online_again_at
+    if config["voice"] == WINDOWS_VOICE or time.monotonic() < _online_again_at:
+        audio = windows_voice.synthesize(text, round(config["voice_rate_pct"] / 10))
+        if audio:
+            return audio
+        if config["voice"] == WINDOWS_VOICE:
+            raise DeusError("ב-Windows לא מותקן קול עברי. בחר קול אחר בתחתית החלון.")
     rate = f"{config['voice_rate_pct']:+d}%"
     pitch = f"{config['voice_pitch_hz']:+d}Hz"
     try:
-        return asyncio.run(_hedged(text, config["voice"], rate, pitch))
+        return asyncio.run(
+            asyncio.wait_for(_hedged(text, config["voice"], rate, pitch), GIVE_UP_SECONDS))
     except (EdgeTTSException, aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+        log.warning("Online voice failed: %r", exc)
+        audio = windows_voice.synthesize(text, round(config["voice_rate_pct"] / 10))
+        if audio:
+            _online_again_at = time.monotonic() + PAUSE_SECONDS
+            return audio
         raise DeusError("הקול אינו זמין כרגע. התשובה מוצגת בכתב.", repr(exc)) from exc

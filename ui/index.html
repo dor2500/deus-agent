@@ -35,12 +35,12 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.0</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.1</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.0</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.1</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -54,6 +54,7 @@
     <select id="voice" aria-label="קול">
       <option value="he-IL-AvriNeural">קול: אברי</option>
       <option value="he-IL-HilaNeural">קול: הילה</option>
+      <option value="windows">קול: Windows</option>
     </select>
     <label class="volume" title="עוצמה">
       <svg viewBox="0 0 16 16"><path d="M2.5 6v4H5l3.5 3V3L5 6zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6.2 6.2 0 0 1 0 8.8"/></svg>
@@ -78,15 +79,25 @@
     <form id="settings-form" method="dialog">
       <h2 id="settings-title">הגדרות</h2>
       <div class="fields">
-        <label>ספק בינה
+        <label>בינה
           <select name="provider">
-            <option value="gemini">Gemini</option>
-            <option value="openai">תואם OpenAI</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="ollama">Ollama (מקומי)</option>
+            <option value="auto">אוטומטי</option>
+            <optgroup label="מותקן במחשב">
+              <option value="claude">Claude</option>
+              <option value="antigravity">Gemini דרך Antigravity</option>
+              <option value="codex">Codex</option>
+              <option value="ollama">Ollama</option>
+            </optgroup>
+            <optgroup label="עם מפתח API">
+              <option value="gemini">Gemini</option>
+              <option value="openai">תואם OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+            </optgroup>
           </select>
         </label>
-        <label>מודל <input name="model" dir="ltr" spellcheck="false"></label>
+        <label data-for="claude antigravity codex ollama gemini openai anthropic">מודל
+          <input name="model" dir="ltr" placeholder="ברירת המחדל" spellcheck="false">
+        </label>
         <label data-for="gemini openai anthropic">מפתח API
           <input name="key" type="password" dir="ltr" autocomplete="off" spellcheck="false">
         </label>
@@ -94,8 +105,9 @@
         <label>זיהוי דיבור
           <select name="stt_provider">
             <option value="auto">אוטומטי</option>
-            <option value="gemini">Gemini</option>
-            <option value="openai">תואם OpenAI</option>
+            <option value="local">במחשב הזה</option>
+            <option value="gemini">Gemini, עם מפתח</option>
+            <option value="openai">תואם OpenAI, עם מפתח</option>
           </select>
         </label>
         <label>מיקרופון <select name="microphone"></select></label>
@@ -103,6 +115,10 @@
         <label class="check"><input name="robotic" type="checkbox"> גוון מכונה</label>
       </div>
       <p id="settings-note"></p>
+      <div id="speech-model">
+        <p id="speech-model-text"></p>
+        <button type="button" id="download-speech">הורדה (1.6GB)</button>
+      </div>
       <div class="actions">
         <button type="submit" class="primary">שמירה</button>
         <button type="button" id="cancel-settings">ביטול</button>

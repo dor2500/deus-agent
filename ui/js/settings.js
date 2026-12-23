@@ -2,6 +2,23 @@
 
 const $ = (id) => document.getElementById(id);
 
+const NAMES = { claude: "Claude", antigravity: "Antigravity", codex: "Codex", ollama: "Ollama" };
+
+function note(provider, settings) {
+  if (provider === "auto") {
+    const found = Object.keys(NAMES).filter((name) => settings.installed[name]).map((name) => NAMES[name]);
+    return found.length
+      ? `נמצאו במחשב: ${found.join(", ")}. אם אחד לא זמין, דאוס עובר לבא אחריו.`
+      : "לא נמצאה בינה במחשב. התקן אחת, או בחר ספק עם מפתח API.";
+  }
+  if (provider in NAMES) {
+    return settings.installed[provider]
+      ? `דאוס ישתמש ב-${NAMES[provider]} שבמחשב. אין צורך במפתח.`
+      : `${NAMES[provider]} לא נמצא במחשב.`;
+  }
+  return "המפתח נשמר מוצפן במחשב הזה בלבד.";
+}
+
 export function setupSettings(api, getSettings, apply) {
   const dialog = $("settings");
   const form = $("settings-form");
@@ -14,20 +31,17 @@ export function setupSettings(api, getSettings, apply) {
     for (const label of form.querySelectorAll("[data-for]")) {
       label.hidden = !label.dataset.for.split(" ").includes(provider);
     }
-    field.model.value = drafts.models[provider];
+    field.model.value = drafts.models[provider] ?? "";
     field.base_url.value = drafts.base_urls[provider] ?? "";
     field.key.value = drafts.api_keys[provider] ?? "";
     field.key.placeholder = settings.has_key[provider] ? "מפתח שמור" : "";
-    $("settings-note").textContent =
-      provider === "anthropic" || provider === "ollama"
-        ? "זיהוי דיבור דורש גם מפתח של Gemini או OpenAI."
-        : "המפתח נשמר מוצפן במחשב הזה בלבד.";
+    $("settings-note").textContent = note(provider, settings);
   };
 
   // Keep edits when switching between providers before saving.
   let shown = "";
   const keepDraft = () => {
-    drafts.models[shown] = field.model.value;
+    if (shown in drafts.models) drafts.models[shown] = field.model.value;
     if (shown in drafts.base_urls) drafts.base_urls[shown] = field.base_url.value;
     if (field.key.value) drafts.api_keys[shown] = field.key.value;
   };
@@ -46,12 +60,30 @@ export function setupSettings(api, getSettings, apply) {
     field.pitch.value = settings.voice_pitch_hz;
     field.robotic.checked = settings.robotic;
     showProvider();
+    showSpeechModel({});
     const names = await api.get_microphones();
     if (settings.microphone && !names.includes(settings.microphone)) names.push(settings.microphone);
     field.microphone.replaceChildren(
       new Option("ברירת המחדל של Windows", ""), ...names.map((name) => new Option(name, name)));
     field.microphone.value = settings.microphone;
     dialog.showModal();
+  });
+
+  let downloading = false;
+  function showSpeechModel({ percent, error }) {
+    if (percent === 100) getSettings().local_speech = true;
+    if (percent !== undefined) downloading = percent < 100;
+    if (error) downloading = false;
+    $("speech-model").hidden = getSettings().local_speech && percent !== 100;
+    $("download-speech").hidden = downloading || percent === 100;
+    if (error) $("speech-model-text").textContent = error;
+    else if (percent === 100) $("speech-model-text").textContent = "זיהוי הדיבור מוכן.";
+    else if (percent !== undefined) $("speech-model-text").textContent = `מוריד את זיהוי הדיבור: ${percent}%`;
+    else if (!downloading) $("speech-model-text").textContent = "כדי לדבר בלי מפתח, מורידים פעם אחת את זיהוי הדיבור.";
+  }
+  $("download-speech").addEventListener("click", () => {
+    showSpeechModel({ percent: 0 });
+    api.download_speech();
   });
 
   $("cancel-settings").addEventListener("click", () => dialog.close());
@@ -70,4 +102,6 @@ export function setupSettings(api, getSettings, apply) {
     }));
     dialog.close();
   });
+
+  return showSpeechModel;
 }

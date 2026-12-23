@@ -52,6 +52,7 @@ const handlers = {
   message: (event) => addMessage(event.role, event.text),
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
+  speech_model: (event) => showSpeechModel(event),
   notice: (event) => {
     caption(event.text);
     noticeTimer = setTimeout(() => {
@@ -70,8 +71,9 @@ function applySettings(next) {
   speech.setVolume(next.volume);
   speech.setRobotic(next.robotic);
   $("pin").setAttribute("aria-pressed", next.always_on_top);
-  $("model").title = `${next.provider}: ${next.models[next.provider]}`;
-  $("access").textContent = `${next.ready ? "גישה מאושרת" : "נדרש מפתח גישה"} • הצפנה פעילה`;
+  $("model").title = next.models[next.provider] || next.provider;
+  $("voice").querySelector("[value=windows]").hidden = !next.windows_voice;
+  $("access").textContent = `${next.ready ? "גישה מאושרת" : "לא נמצאה בינה"} • הצפנה פעילה`;
 }
 
 // Talking: a tap listens until silence, a hold listens until release.
@@ -168,7 +170,7 @@ function bindControls() {
 caption(HINT, true);
 api = await connected;
 bindControls();
-setupSettings(api, () => settings, applySettings);
+const showSpeechModel = setupSettings(api, () => settings, applySettings);
 const start = await api.ready();
 applySettings(start.settings);
 start.history.forEach((message) => addMessage(message.role, message.content));

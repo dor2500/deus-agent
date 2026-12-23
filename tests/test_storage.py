@@ -25,7 +25,7 @@ def test_plain_key_in_file_is_encrypted_on_load(tmp_path):
 def test_invalid_values_are_rejected(config):
     config.update({"provider": "nope", "volume": 9, "robotic": "yes", "junk": 1,
                    "models": {"gemini": ""}, "voice_pitch_hz": -3.7})
-    assert config["provider"] == "gemini"
+    assert config["provider"] == "auto"
     assert config["volume"] == 1
     assert config["robotic"] is True
     assert config["models"]["gemini"] == "gemini-flash-latest"
@@ -35,7 +35,7 @@ def test_invalid_values_are_rejected(config):
 def test_broken_file_is_kept(tmp_path):
     path = tmp_path / "config.json"
     path.write_text("{oops", encoding="utf-8")
-    assert Config(path)["provider"] == "gemini"
+    assert Config(path)["provider"] == "auto"
     assert (tmp_path / "config.broken.json").read_text(encoding="utf-8") == "{oops"
 
 

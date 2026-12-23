@@ -76,6 +76,7 @@ class Agent:
         with self._lock:
             turn = self._begin(State.LISTENING)
             try:
+                stt.check(self.config)
                 self._recorder = Recorder(
                     self.config["microphone"],
                     on_level=lambda level: self._emit("mic_level", level=round(level, 3)),

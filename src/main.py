@@ -2,6 +2,7 @@
 
 import ctypes
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -36,6 +37,8 @@ def _claim_single_instance():
 
 
 def main() -> None:
+    # Never run a program that happens to sit in the current folder.
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
     folder = data_dir()
     logging.basicConfig(
         level=logging.INFO,

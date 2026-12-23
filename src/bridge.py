@@ -10,9 +10,12 @@ import queue
 import socket
 import threading
 
+from src import brain
 from src.agent import Agent
+from src.audio import local_whisper, stt, windows_voice
 from src.audio.recorder import list_microphones
 from src.config import Config
+from src.errors import DeusError
 from src.memory import Memory
 
 log = logging.getLogger(__name__)
@@ -83,7 +86,29 @@ class Api:
 
     def ready(self) -> dict:
         self._bus.page_ready()
-        return {"settings": self._config.public(), "history": self._memory.recent(200)}
+        stt.preload(self._config)
+        return {"settings": self._settings(), "history": self._memory.recent(200)}
+
+    def _settings(self) -> dict:
+        return self._config.public() | {
+            "ready": brain.ready(self._config),
+            "installed": brain.installed(),
+            "local_speech": local_whisper.find() is not None,
+            "windows_voice": windows_voice.is_installed(),
+        }
+
+    def download_speech(self) -> None:
+        threading.Thread(target=self._download_speech, daemon=True).start()
+
+    def _download_speech(self) -> None:
+        try:
+            local_whisper.download(lambda percent: self._bus.emit("speech_model", percent=percent))
+        except DeusError as exc:
+            log.warning("Speech model download failed: %s", exc.detail or exc)
+            self._bus.emit("speech_model", error=str(exc))
+            return
+        self._bus.emit("speech_model", percent=100)
+        stt.preload(self._config)
 
     def get_microphones(self) -> list[str]:
         return list_microphones()
@@ -91,7 +116,7 @@ class Api:
     def save_settings(self, changes: dict) -> dict:
         if isinstance(changes, dict):
             self._config.update(changes)
-        return self._config.public()
+        return self._settings()
 
     def clear_history(self) -> None:
         self._memory.clear()

@@ -1,23 +1,78 @@
-"""Chat providers. Each module exposes reply(config, history, tools) -> str."""
+"""Chat providers, and the automatic choice between them."""
 
 import importlib
+import logging
+import time
 
-from src.config import Config
+from src.config import API_PROVIDERS, CLI_PROVIDERS, Config
 from src.errors import DeusError
 from tools import registry
 
+log = logging.getLogger(__name__)
+
 MAX_TOOL_ROUNDS = 5
+RETRY_SECONDS = 600
+_failed_at: dict[str, float] = {}
+
+
+def installed() -> dict[str, bool]:
+    from src.brain import local_cli, ollama
+
+    found = {name: bool(local_cli.find(name)) for name in CLI_PROVIDERS}
+    return found | {"ollama": ollama.is_installed()}
+
+
+def candidates(config: Config) -> list[str]:
+    """Providers for automatic mode: installed tools first, then saved keys."""
+    names = [name for name, found in installed().items() if found]
+    return names + [name for name in API_PROVIDERS if config.api_key(name)]
+
+
+def ready(config: Config) -> bool:
+    provider = config["provider"]
+    if provider == "auto":
+        return bool(candidates(config))
+    return bool(config.api_key(provider)) if provider in API_PROVIDERS else installed()[provider]
+
+
+def _ask(provider: str, config: Config, history: list[dict]) -> str:
+    tools = registry.load_all()
+    # Imported on demand: the Anthropic SDK alone adds noticeable startup time.
+    if provider in CLI_PROVIDERS:
+        from src.brain import local_cli
+        text = local_cli.reply(config, history, tools, provider)
+    else:
+        name = "openai_compat" if provider == "openai" else provider
+        text = importlib.import_module(f"src.brain.{name}").reply(config, history, tools)
+    if not text.strip():
+        raise DeusError("לא התקבלה תשובה מהמודל.")
+    return text.strip()
 
 
 def think(config: Config, history: list[dict]) -> str:
     """history is a list of {"role", "content"} that ends with the new user message."""
-    if not config.ready():
-        raise DeusError("נדרש מפתח API. פתח את ההגדרות והזן מפתח.")
     provider = config["provider"]
-    # Imported on demand: the Anthropic SDK alone adds noticeable startup time.
-    name = "openai_compat" if provider in ("openai", "ollama") else provider
-    module = importlib.import_module(f"src.brain.{name}")
-    text = module.reply(config, history, registry.load_all()).strip()
-    if not text:
-        raise DeusError("לא התקבלה תשובה מהמודל.")
-    return text
+    if provider != "auto":
+        if provider in API_PROVIDERS and not config.api_key(provider):
+            raise DeusError("לספק שנבחר נדרש מפתח API. אפשר לבחור \"אוטומטי\" בהגדרות.")
+        return _ask(provider, config, history)
+
+    names = candidates(config)
+    if not names:
+        raise DeusError("לא נמצאה בינה במחשב. התקן Claude Code, Antigravity, Codex או Ollama.")
+    # A tool that just failed goes last, so its error does not delay every turn.
+    now = time.monotonic()
+    names.sort(key=lambda name: now - _failed_at.get(name, -RETRY_SECONDS) < RETRY_SECONDS)
+    first_error = None
+    for name in names:
+        try:
+            text = _ask(name, config, history)
+        except DeusError as exc:
+            log.warning("%s could not answer: %s", name, exc.detail or exc)
+            _failed_at[name] = time.monotonic()
+            first_error = first_error or exc
+            continue
+        _failed_at.pop(name, None)
+        log.info("Answered by %s", name)
+        return text
+    raise first_error

@@ -11,18 +11,25 @@ from src import secrets_store
 
 log = logging.getLogger(__name__)
 
-PROVIDERS = ("gemini", "openai", "anthropic", "ollama")
-STT_PROVIDERS = ("auto", "gemini", "openai")
-VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural")
+CLI_PROVIDERS = ("claude", "antigravity", "codex")
+API_PROVIDERS = ("gemini", "openai", "anthropic")
+PROVIDERS = ("auto", *CLI_PROVIDERS, "ollama", *API_PROVIDERS)
+STT_PROVIDERS = ("auto", "local", "gemini", "openai")
+WINDOWS_VOICE = "windows"
+VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural", WINDOWS_VOICE)
 
 DEFAULTS = {
-    "provider": "gemini",
+    "provider": "auto",
     "stt_provider": "auto",
+    # An empty name means the tool's own default model.
     "models": {
+        "claude": "sonnet",
+        "antigravity": "",
+        "codex": "",
         "gemini": "gemini-flash-latest",
         "openai": "gpt-6.2-sol",
         "anthropic": "claude-opus-5-6",
-        "ollama": "gemma3",
+        "ollama": "",
     },
     "stt_models": {"gemini": "gemini-flash-latest", "openai": "gpt-transcribe"},
     "base_urls": {
@@ -100,6 +107,10 @@ class Config:
             self._data = _merge(self._data, stored)
             for name, value in self._data["api_keys"].items():
                 self._data["api_keys"][name] = secrets_store.decrypt(value)
+            # Version 1.0 always stored a provider, even before a key was entered.
+            chosen = self._data["provider"]
+            if chosen in API_PROVIDERS and not self.api_key(chosen):
+                self._data["provider"] = "auto"
             if has_plain:
                 self._save()
 
@@ -109,10 +120,6 @@ class Config:
 
     def api_key(self, provider: str) -> str:
         return self["api_keys"].get(provider) or os.environ.get(f"{provider.upper()}_API_KEY", "")
-
-    def ready(self) -> bool:
-        provider = self["provider"]
-        return provider == "ollama" or bool(self.api_key(provider))
 
     def update(self, changes: dict) -> None:
         with self._lock:
@@ -131,5 +138,4 @@ class Config:
         with self._lock:
             data = copy.deepcopy(self._data)
         data["has_key"] = {name: bool(self.api_key(name)) for name in data.pop("api_keys")}
-        data["ready"] = self.ready()
         return data
