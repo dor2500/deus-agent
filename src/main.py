@@ -1,6 +1,7 @@
 """DEUS entry point."""
 
 import ctypes
+import hashlib
 import logging
 import os
 import sys
@@ -26,7 +27,11 @@ _SW_RESTORE = 9
 def _claim_single_instance():
     """Return a mutex handle, or None after focusing the running instance."""
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    handle = kernel.CreateMutexW(None, False, "Local\\DEUS-Agent-Instance")
+    name = "Local\\DEUS-Agent-Instance"
+    if os.environ.get("DEUS_HOME"):
+        # A separate data folder is a separate DEUS.
+        name += "-" + hashlib.sha256(os.environ["DEUS_HOME"].encode()).hexdigest()[:12]
+    handle = kernel.CreateMutexW(None, False, name)
     if ctypes.get_last_error() != _ALREADY_EXISTS:
         return handle
     window = ctypes.windll.user32.FindWindowW(None, TITLE)

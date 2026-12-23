@@ -15,7 +15,7 @@ from typing import Callable
 
 import numpy as np
 
-from src.audio import downloads
+from src import downloads
 from src.config import LOCAL_VOICES
 from src.paths import data_dir
 

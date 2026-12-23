@@ -2,6 +2,7 @@ import { connected, preview } from "./bridge.js";
 import { EyeHud } from "./eye.js";
 import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
+import { setupUpdates } from "./updates.js";
 
 const $ = (id) => document.getElementById(id);
 const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
@@ -63,6 +64,7 @@ const handlers = {
     if (state === "idle" && $("caption").classList.contains("hint")) caption(idleHint(), true);
   },
   speech_model: (event) => showSpeechModel(event),
+  update: (event) => showUpdate(event),
   notice: (event) => {
     caption(event.text);
     noticeTimer = setTimeout(() => {
@@ -186,6 +188,7 @@ caption(HINT, true);
 api = await connected;
 bindControls();
 const showSpeechModel = setupSettings(api, () => settings, applySettings);
+const showUpdate = setupUpdates(api);
 const start = await api.ready();
 applySettings(start.settings);
 start.history.forEach((message) => addMessage(message.role, message.content));

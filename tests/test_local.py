@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from src import brain
-from src.audio import downloads, local_voice, local_whisper, models, stt, tts, windows_voice
+from src import downloads
+from src.audio import local_voice, local_whisper, models, stt, tts, windows_voice
 from src.brain import local_cli, ollama
 from src.config import Config
 from src.errors import DeusError

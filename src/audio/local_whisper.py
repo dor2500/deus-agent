@@ -18,7 +18,7 @@ from typing import Callable
 import numpy as np
 import requests
 
-from src.audio import downloads
+from src import downloads
 from src.errors import DeusError
 from src.paths import data_dir
 

@@ -5,6 +5,14 @@
 .bottom-left { left: 28px; bottom: 24px; }
 .bottom-right { right: 28px; bottom: 18px; display: flex; align-items: center; gap: 14px; }
 
+#update {
+  margin-top: 10px; padding: 5px 14px; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--glass); color: var(--ink); transition: background .15s;
+}
+#update:hover:enabled { background: rgb(255 255 255 / 8%); }
+#update:disabled { cursor: default; }
+#update[hidden] { display: none; }
+
 .dot {
   display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px;
   border-radius: 50%; background: var(--accent); vertical-align: 1px;

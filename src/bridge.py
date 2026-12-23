@@ -10,7 +10,7 @@ import queue
 import socket
 import threading
 
-from src import brain
+from src import brain, updates
 from src.agent import Agent
 from src.audio import local_voice, local_whisper, models, stt, windows_voice
 from src.audio.recorder import list_microphones
@@ -22,6 +22,7 @@ from tools import computer
 log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1280, 720
+_UPDATE_CHECK_SECONDS = 6 * 60 * 60
 
 
 class EventBus:
@@ -63,6 +64,7 @@ class Api:
         self._agent = Agent(config, memory, bus.emit, self._on_wake)
         self._window = None
         self._minimized = False
+        self._updating = threading.Lock()
 
     def _on_wake(self) -> None:
         # Brings a minimized window back, so the eye is visible while listening.
@@ -102,6 +104,7 @@ class Api:
         local_voice.preload()
         self._agent.update_wake_listener()
         threading.Thread(target=computer.apps, daemon=True).start()
+        threading.Thread(target=self._watch_updates, daemon=True).start()
         return {"settings": self._settings(), "history": self._memory.recent(200)}
 
     def _settings(self) -> dict:
@@ -128,6 +131,51 @@ class Api:
         stt.preload(self._config)
         local_voice.preload()
         self._agent.update_wake_listener()
+
+    # -- Updates -----------------------------------------------------------
+
+    def _watch_updates(self) -> None:
+        updates.clean_up()
+        while True:
+            found = self.check_update()
+            if found.get("version"):
+                self._bus.emit("update", **found)
+            threading.Event().wait(_UPDATE_CHECK_SECONDS)
+
+    def check_update(self) -> dict:
+        try:
+            release = updates.find()
+        except DeusError as exc:
+            log.warning("Update check failed: %s", exc.detail or exc)
+            return {"error": str(exc)}
+        return {"version": release.version if release else ""}
+
+    def install_update(self) -> None:
+        threading.Thread(target=self._install_update, daemon=True).start()
+
+    def _install_update(self) -> None:
+        if not self._updating.acquire(blocking=False):
+            return
+        try:
+            release = updates.find()
+            if not release:
+                self._bus.emit("update", version="")
+                return
+            if not updates.is_installed():
+                computer._open(updates.PAGE)
+                self._bus.emit("update", version=release.version, opened=True)
+                return
+            self._bus.emit("update", percent=0)
+            setup = updates.download(release, lambda percent: self._bus.emit("update", percent=percent))
+            updates.start_installer(setup)
+            self._bus.emit("update", percent=100)
+            log.info("Updating to %s", release.version)
+            self.close()
+        except DeusError as exc:
+            log.warning("Update failed: %s", exc.detail or exc)
+            self._bus.emit("update", error=str(exc))
+        finally:
+            self._updating.release()
 
     def get_microphones(self) -> list[str]:
         return list_microphones()

@@ -35,12 +35,13 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.4.1</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.4.2</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
+    <button id="update" type="button" hidden></button>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.4.1</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.4.2</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -128,6 +129,10 @@
       <div id="speech-model">
         <p id="speech-model-text"></p>
         <button type="button" id="download-speech"></button>
+      </div>
+      <div id="version">
+        <p id="version-text" aria-live="polite"></p>
+        <button type="button" id="check-update">בדיקת עדכונים</button>
       </div>
       <div class="actions">
         <button type="submit" class="primary">שמירה</button>

@@ -16,6 +16,7 @@ const mock = {
   get_microphones: async () => [],
   save_settings: async () => mockSettings,
   get_settings: async () => mockSettings,
+  check_update: async () => ({ version: "9.9" }),
 };
 
 export const connected = new Promise((resolve) => {

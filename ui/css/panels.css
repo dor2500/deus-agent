@@ -65,9 +65,12 @@ h2 { font-size: 18px; font-weight: 600; }
 #facts li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--line); color: var(--ink); }
 #facts li button { color: var(--muted); }
 #facts li button:hover { color: var(--ink); }
-#speech-model { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 14px; }
+#speech-model, #version { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 14px; }
 #speech-model[hidden] { display: none; }
-#download-speech { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; white-space: nowrap; }
+#download-speech, #check-update { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; white-space: nowrap; }
+#check-update { border-color: var(--line); }
+#check-update.found { border-color: var(--accent); }
+#check-update:disabled { opacity: .5; cursor: default; }
 .actions { display: flex; gap: 10px; margin-top: 18px; }
 .actions button { padding: 8px 20px; border-radius: 8px; border: 1px solid var(--line); }
 .actions .primary { background: var(--accent); border-color: var(--accent); color: #03131a; font-weight: 600; }

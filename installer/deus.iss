@@ -8,6 +8,10 @@
 #ifndef Source
   #define Source "..\dist\DEUS.exe"
 #endif
+; Matches the mutex in src/main.py.
+#ifndef Mutex
+  #define Mutex "Local\DEUS-Agent-Instance"
+#endif
 
 [Setup]
 ; Never change AppId: Windows uses it to recognise an existing installation.
@@ -32,8 +36,8 @@ RedirectionGuard=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-; Matches the mutex in src/main.py, so a running copy is never replaced.
-AppMutex=Local\DEUS-Agent-Instance
+; A running copy is never replaced.
+AppMutex={#Mutex}
 OutputDir=..\dist
 OutputBaseFilename=DEUS-setup
 SetupIconFile=..\assets\deus_eye.ico
@@ -67,11 +71,57 @@ Type: files; Name: "{userstartup}\דאוס.lnk"
 
 [Run]
 Filename: "{app}\DEUS.exe"; Description: "הפעלת דאוס"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\DEUS.exe"; Flags: nowait; Check: IsUpdate
 
 [Code]
 const
   WebViewKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebViewPage = 'https://developer.microsoft.com/microsoft-edge/webview2/';
+
+// DEUS passes /UPDATE=1 when it updates itself (src/updates.py).
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+// DEUS starts this installer and then closes, which takes a few seconds.
+function InitializeSetup: Boolean;
+var
+  Tries: Integer;
+begin
+  Result := True;
+  if IsUpdate then
+    for Tries := 1 to 100 do begin
+      if not CheckForMutexes('{#Mutex}') then
+        Break;
+      Sleep(200);
+    end;
+end;
+
+function IsFree(Path: String): Boolean;
+begin
+  Result := True;
+  if FileExists(Path) then
+    try
+      TFileStream.Create(Path, fmOpenReadWrite or fmShareExclusive).Free;
+    except
+      Result := False;
+    end;
+end;
+
+// The launcher part of DEUS.exe removes its temporary files after the window is gone.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Tries: Integer;
+begin
+  Result := '';
+  if IsUpdate then
+    for Tries := 1 to 100 do begin
+      if IsFree(ExpandConstant('{app}\DEUS.exe')) then
+        Break;
+      Sleep(200);
+    end;
+end;
 
 function HasWebView: Boolean;
 var
