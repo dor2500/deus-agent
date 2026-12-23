@@ -1,0 +1,122 @@
+@font-face {
+  font-family: Assistant;
+  src: url("Assistant.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #03080c; --ink: #e4eef0; --muted: #93abb2; --accent: #86dcea;
+  --line: rgb(134 220 234 / 22%);
+  --edge: clamp(20px, 6vw, 96px);
+  color-scheme: dark;
+}
+body[data-state="alert"] { --accent: #ff2a4b; --line: rgb(255 42 75 / 32%); }
+
+html { overflow-x: clip; }
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 400 18px/1.6 Assistant, "Segoe UI", sans-serif;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h2 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h3 { font-size: 21px; font-weight: 600; }
+p { text-wrap: pretty; }
+a { color: var(--accent); }
+section, figure, footer { padding-inline: var(--edge); }
+
+.hero {
+  /* One unit is 1/660 of the square HUD drawing. */
+  --size: min(56vw, 94vh, 860px);
+  --u: calc(var(--size) / 660);
+  display: grid; grid-template-columns: 1fr var(--size); align-items: center;
+  padding-inline-end: 2vw;
+}
+.copy, .states { grid-column: 1; min-height: 100vh; align-content: center; position: relative; z-index: 1; }
+/* Stays beside the state buttons while the text scrolls. Sticky isolates
+   blending, so the eye needs this solid background to blend against. */
+.view {
+  grid-column: 2; grid-row: 1 / 3; align-self: start;
+  position: sticky; top: calc((100vh - var(--size)) / 2); background: var(--bg);
+}
+h1 { font-size: clamp(84px, 12vw, 180px); font-weight: 700; line-height: .95; letter-spacing: -.03em; }
+.lead { margin-top: 22px; max-width: 25em; font-size: clamp(19px, 1.7vw, 24px); line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.actions > * {
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  padding: 11px 24px; border-radius: 10px; border: 1px solid var(--line);
+  background: none; color: var(--ink); transition: border-color .15s, background-color .5s;
+}
+.actions > :hover { border-color: var(--accent); }
+.actions .primary { background: var(--accent); color: #03131a; }
+.small { margin-top: 16px; color: var(--muted); font-size: 16px; }
+
+/* The iris centre is at (176, 322.5) in the 335x597 image. No ancestor of .eye
+   may use filter, opacity or transform, or its black background will show. */
+.stage { position: relative; width: var(--size); height: var(--size); }
+.stage > * { position: absolute; }
+.eye {
+  --s: calc(var(--u) * 1.62);
+  width: calc(335 * var(--s)); height: calc(597 * var(--s)); max-width: none;
+  left: calc(50% - 176 * var(--s)); top: calc(50% - 322.5 * var(--s));
+  transform-origin: calc(176 * var(--s)) calc(322.5 * var(--s));
+  mix-blend-mode: screen; pointer-events: none;
+  /* Trims the empty black above and below the splash, which reaches past .view. */
+  clip-path: inset(25% 0 18%);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  filter: brightness(1) saturate(1) hue-rotate(0deg);
+  transition: filter .7s ease; animation: breathe 6s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scale(1.018); } }
+body[data-state="alert"] .eye { filter: brightness(1.1) saturate(.25) hue-rotate(-170deg); }
+.glow { inset: -8%; opacity: .12; background: radial-gradient(closest-side, var(--accent), transparent); pointer-events: none; }
+.tint {
+  inset: 0; background: #ff2a4b; mix-blend-mode: multiply; opacity: 0; pointer-events: none;
+  mask-image: radial-gradient(closest-side, #000 72%, transparent); transition: opacity .7s ease;
+}
+body[data-state="alert"] .tint { opacity: 1; }
+#rings { inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; }
+#eye { inset: 27%; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#caption {
+  position: absolute; bottom: 6px; inset-inline: 0; min-height: 1.6em;
+  text-align: center; font-size: 20px; text-shadow: 0 0 8px var(--bg), 0 0 8px var(--bg);
+}
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.tabs button {
+  font: inherit; color: var(--muted); background: none; cursor: pointer;
+  padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px;
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+#explain { margin-top: 18px; max-width: 34em; min-height: 3.2em; }
+
+.use { padding-block: 60px 0; }
+.use ol { list-style: none; padding: 0; margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.use li { border-top: 1px solid var(--line); padding-top: 18px; }
+.use p { margin-top: 6px; color: var(--muted); }
+
+figure { padding-block: 110px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+figcaption { margin-top: 12px; color: var(--muted); font-size: 16px; }
+
+.privacy { padding-block: 110px; }
+.privacy p { margin-top: 16px; max-width: 38em; }
+footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px;
+  padding-block: 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px;
+}
+
+@media (max-width: 860px) {
+  .hero { --size: min(100vw - 40px, 62vh); grid-template-columns: minmax(0, 1fr); padding: 48px 20px 0; }
+  .copy, .states { min-height: 0; }
+  .states { padding-top: 12px; }
+  .view { grid-column: 1; grid-row: auto; position: relative; top: 0; justify-self: center; margin-top: 12px; }
+  .glow { inset: 0; }
+  h1 { font-size: 84px; }
+  .use ol { grid-template-columns: 1fr; gap: 28px; }
+  .use, figure { padding-top: 72px; }
+  .privacy { padding-block: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { .eye { animation: none; } }

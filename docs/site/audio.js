@@ -1,0 +1,102 @@
+// Plays speech chunks back to back and exposes the live spectrum.
+
+export class Speech {
+  constructor(onChunk, onFinished) {
+    this.onChunk = onChunk;
+    this.onFinished = onFinished;
+    this.volume = 0.85;
+    this.robotic = true;
+    this.epoch = 0;
+    this.queue = [];
+    this.source = null;
+    this.playing = false;
+  }
+
+  open() {
+    if (!this.context) {
+      const ctx = (this.context = new AudioContext());
+      this.input = ctx.createGain();
+      const warmth = new BiquadFilterNode(ctx, { type: "lowshelf", frequency: 190, gain: 4 });
+      // A very short feedback delay adds a faint metallic resonance.
+      const delay = new DelayNode(ctx, { delayTime: 0.011 });
+      const feedback = new GainNode(ctx, { gain: 0.32 });
+      this.wet = new GainNode(ctx, { gain: 0 });
+      this.analyser = new AnalyserNode(ctx, { fftSize: 512, smoothingTimeConstant: 0.72 });
+      this.output = new GainNode(ctx, { gain: this.volume });
+      this.input.connect(warmth).connect(this.analyser);
+      warmth.connect(delay).connect(feedback).connect(delay);
+      delay.connect(this.wet).connect(this.analyser);
+      // Volume comes after the analyser, so a quiet setting still animates.
+      this.analyser.connect(this.output).connect(ctx.destination);
+      this.spectrum = new Uint8Array(this.analyser.frequencyBinCount);
+      this.setRobotic(this.robotic);
+    }
+    if (this.context.state === "suspended") this.context.resume();
+  }
+
+  setVolume(value) {
+    this.volume = value;
+    this.output?.gain.setTargetAtTime(value, this.context.currentTime, 0.02);
+  }
+
+  setRobotic(on) {
+    this.robotic = on;
+    if (this.wet) this.wet.gain.value = on ? 0.38 : 0;
+  }
+
+  async enqueue(chunk) {
+    this.open();
+    const epoch = this.epoch;
+    const entry = { ...chunk, buffer: null, settled: false };
+    this.queue.push(entry);
+    try {
+      const bytes = Uint8Array.from(atob(chunk.audio), (c) => c.charCodeAt(0));
+      entry.buffer = await this.context.decodeAudioData(bytes.buffer);
+    } catch (error) {
+      console.error("Could not decode speech", error);
+    }
+    entry.settled = true;
+    entry.audio = null;
+    if (epoch === this.epoch) this.advance();
+  }
+
+  advance() {
+    if (this.playing || !this.queue[0]?.settled) return;
+    const entry = this.queue.shift();
+    const epoch = this.epoch;
+    const done = () => {
+      if (epoch !== this.epoch) return;
+      this.playing = false;
+      if (entry.last) this.onFinished(entry.turn);
+      else this.advance();
+    };
+    this.playing = true;
+    this.onChunk(entry.text);
+    if (!entry.buffer) return done();
+    this.source = new AudioBufferSourceNode(this.context, { buffer: entry.buffer });
+    this.source.connect(this.input);
+    this.source.onended = done;
+    this.source.start();
+  }
+
+  stop() {
+    this.epoch += 1;
+    this.queue = [];
+    this.playing = false;
+    try { this.source?.stop(); } catch { /* never started */ }
+    this.source = null;
+  }
+
+  // Voice-range bands as 0..1 values.
+  bands(count) {
+    const out = new Float32Array(count);
+    if (!this.analyser || !this.playing) return out;
+    this.analyser.getByteFrequencyData(this.spectrum);
+    for (let i = 0; i < count; i++) {
+      // Speech energy sits below about 6 kHz; spread it logarithmically.
+      const bin = Math.round(1 + 62 * (i / count) ** 1.6);
+      out[i] = this.spectrum[bin] / 255;
+    }
+    return out;
+  }
+}

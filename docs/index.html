@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דאוס: סוכן קולי בעברית ל-Windows</title>
+<meta name="description" content="לוחצים על העין, מדברים, ודאוס עונה בקול. סוכן בינה מלאכותית בעברית לשולחן העבודה של Windows.">
+<meta name="theme-color" content="#03080c">
+<link rel="icon" href="site/deus_eye.ico">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body data-state="idle">
+<main>
+  <section class="hero">
+    <div class="copy">
+      <h1>דאוס</h1>
+      <p class="lead">לוחצים על העין, מדברים, והוא עונה בקול. סוכן בינה מלאכותית בעברית לשולחן העבודה של Windows.</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/dor2500/deus-agent/releases/latest">הורדה ל-Windows</a>
+        <button id="hear" type="button">לשמוע אותו</button>
+      </div>
+      <p class="small">קובץ אחד, בלי התקנה. נדרש מפתח API של ספק בינה.</p>
+    </div>
+    <div class="view">
+    <div class="stage">
+      <div class="glow" aria-hidden="true"></div>
+      <img class="eye" src="site/deus_eye.png" alt="עין כחולה-ירוקה בתוך טבעת כרום נוזלי" draggable="false">
+      <div class="tint" aria-hidden="true"></div>
+      <canvas id="rings" aria-hidden="true"></canvas>
+      <button id="eye" type="button" aria-label="לשמוע את דאוס"></button>
+    </div>
+    <p id="caption" aria-live="polite"></p>
+    </div>
+  <div class="states">
+    <h2>העין מראה מה קורה</h2>
+    <div class="tabs" role="group" aria-label="מצבי העין">
+      <button type="button" data-set="idle" aria-pressed="true">ממתין</button>
+      <button type="button" data-set="listening" aria-pressed="false">מאזין</button>
+      <button type="button" data-set="thinking" aria-pressed="false">חושב</button>
+      <button type="button" data-set="speaking" aria-pressed="false">מדבר</button>
+      <button type="button" data-set="alert" aria-pressed="false">התראה</button>
+    </div>
+    <p id="explain"></p>
+  </div>
+  </section>
+
+  <section class="use">
+    <h2>שלושה צעדים לשיחה ראשונה</h2>
+    <ol>
+      <li><h3>מפעילים</h3><p>פותחים את <bdi>DEUS.exe</bdi>. הקובץ לא חתום, ולכן Windows עשוי לבקש אישור בפעם הראשונה.</p></li>
+      <li><h3>מזינים מפתח</h3><p>מפתח Gemini אחד מספיק גם לזיהוי הדיבור וגם לתשובות. אפשר לבחור במקומו שירות תואם OpenAI, Anthropic או Ollama מקומי.</p></li>
+      <li><h3>מדברים</h3><p>הקשה על רווח מתחילה להאזין ונעצרת כשמשתתקים. לחיצה ארוכה מאזינה עד שמרפים.</p></li>
+    </ol>
+  </section>
+
+  <figure>
+    <img src="screenshots/thinking.png" width="1280" height="720" loading="lazy" alt="חלון דאוס בזמן חשיבה, עם מגירת השיחה פתוחה">
+    <figcaption>החלון בזמן חשיבה, עם מגירת השיחה פתוחה. מי שמעדיף לכתוב עושה זאת כאן.</figcaption>
+  </figure>
+
+  <section class="privacy">
+    <h2>לאן המידע הולך</h2>
+    <p>ההקלטה נשלחת לספק זיהוי הדיבור, השיחה לספק הבינה שבחרת, וטקסט התשובות לשירות הדיבור של Microsoft. ההיסטוריה נשמרת במחשב שלך וניתנת למחיקה. מפתחות ה-API נשמרים בהצפנת Windows.</p>
+  </section>
+</main>
+<footer>
+  <p>פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.</p>
+  <a href="https://github.com/dor2500/deus-agent">קוד המקור ב-GitHub</a>
+</footer>
+<script type="module" src="site/site.js"></script>
+</body>
+</html>

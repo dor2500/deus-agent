@@ -98,4 +98,6 @@ def get_weather(city: str) -> dict:
 
 To work on the interface in a browser, run `venv\Scripts\python scripts\preview_ui.py` and add `?state=thinking` (or any other state) to the URL.
 
+The project website lives in `docs/` and is ready for GitHub Pages (branch `main`, folder `/docs`). It reuses `eye.js` and `audio.js`; after changing them in `ui/js/`, copy them to `docs/site/`.
+
 The bundled Assistant font is licensed under the [SIL Open Font License](assets/fonts/OFL.txt).
