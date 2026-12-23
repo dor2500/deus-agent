@@ -16,7 +16,9 @@ API_PROVIDERS = ("gemini", "openai", "anthropic")
 PROVIDERS = ("auto", *CLI_PROVIDERS, "ollama", *API_PROVIDERS)
 STT_PROVIDERS = ("auto", "local", "gemini", "openai")
 SYSTEM_VOICE = "windows"
-LOCAL_VOICES = ("david", "adam", "michael", "noa")
+# The last is DEUS's own, built from two of the others (see audio/character.py).
+OWN_VOICE = "deus"
+LOCAL_VOICES = ("david", "adam", "michael", "noa", OWN_VOICE)
 ONLINE_VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural")
 VOICES = (*LOCAL_VOICES, *ONLINE_VOICES, SYSTEM_VOICE)
 

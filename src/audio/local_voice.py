@@ -5,6 +5,7 @@ Hebrew pronunciation uses the int8 version of the model in that bundle, a
 quarter of its size: https://huggingface.co/notmax123/RenikudPlus
 """
 
+import copy
 import io
 import logging
 import os
@@ -16,7 +17,8 @@ from typing import Callable
 import numpy as np
 
 from src import downloads
-from src.config import LOCAL_VOICES
+from src.audio import character
+from src.config import LOCAL_VOICES, OWN_VOICE
 from src.paths import data_dir
 
 log = logging.getLogger(__name__)
@@ -119,11 +121,27 @@ def _style(speaker: str):
     return _styles[speaker]
 
 
+def _own_style():
+    """A speaker between two others, who is neither of them."""
+    if OWN_VOICE not in _styles:
+        first, second = _style("michael"), _style("david")
+        style, share = copy.copy(first), character.RECIPE.blend
+        for part in ("ttl", "dp"):
+            setattr(style, part, (share * getattr(first, part) + (1 - share) * getattr(second, part)).astype(np.float32))
+        _styles[OWN_VOICE] = style
+    return _styles[OWN_VOICE]
+
+
 def synthesize(text: str, speaker: str, rate_pct: int = 0) -> bytes:
     """Return WAV bytes. One sentence at a time: each already uses many cores."""
     with _lock:
-        samples, rate = _load().synthesize(
-            text, lang="he", style=_style(speaker), speed=1 + rate_pct / 100)
+        engine, speed = _load(), 1 + rate_pct / 100
+        if speaker == OWN_VOICE:
+            samples, rate = engine.synthesize(
+                text, lang="he", style=_own_style(), speed=speed * character.speed(character.RECIPE))
+            samples = character.apply(samples, rate, character.RECIPE)
+        else:
+            samples, rate = engine.synthesize(text, lang="he", style=_style(speaker), speed=speed)
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as file:
         file.setnchannels(1)
