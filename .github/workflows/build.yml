@@ -1,4 +1,4 @@
-# Builds DEUS.exe on every push. Version tags also publish a release.
+# Builds DEUS.exe and its installer on every push. Version tags also publish a release.
 name: Build
 
 on:
@@ -21,13 +21,21 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          # The runner may carry an older version, or none.
+          choco upgrade innosetup --yes --no-progress --allow-downgrade --version 6.7.1
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
       - name: Build and test
         shell: pwsh
         run: ./build.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: DEUS
-          path: dist/DEUS.exe
+          path: |
+            dist/DEUS.exe
+            dist/DEUS-setup.exe
           if-no-files-found: error
 
   release:
@@ -43,4 +51,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" DEUS.exe --repo "$GITHUB_REPOSITORY" --title "DEUS $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" DEUS.exe DEUS-setup.exe --repo "$GITHUB_REPOSITORY" --title "DEUS $GITHUB_REF_NAME" --generate-notes

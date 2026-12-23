@@ -16,8 +16,8 @@ from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError
 from src.paths import data_dir
-from src.persona import SYSTEM_PROMPT
-from tools import computer, registry
+from src.persona import system_prompt
+from tools import computer, profile, registry
 
 log = logging.getLogger(__name__)
 
@@ -47,9 +47,9 @@ def find(provider: str) -> str | None:
 
 
 _PROTOCOL = """\
-כדי לבצע פעולה במחשב, החזר אך ורק אובייקט JSON אחד, בלי שום טקסט לפניו או אחריו:
-{"actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "המשפט שיוקרא אם הפעולות יצליחו"}
-אם לא התבקשה עכשיו פעולה, החזר טקסט רגיל בלבד. אלה הפעולות היחידות שקיימות:
+כדי לבצע פעולה במחשב או לשמור משהו בזיכרון, החזר אך ורק אובייקט JSON אחד, בלי שום טקסט לפניו או אחריו:
+{"actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "מה שיוקרא למשתמש אם הפעולות יצליחו"}
+אם אין עכשיו צורך בפעולה, החזר טקסט רגיל בלבד. אלה הפעולות היחידות שקיימות:
 """
 
 
@@ -75,7 +75,7 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None)
         done = json.dumps(results, ensure_ascii=False)[:MAX_RESULTS]
         tail += (f"\n\nפעולות שכבר בוצעו עבור הבקשה הזאת, ותוצאותיהן:\n{done}\n"
                  "אל תחזור על פעולה שהצליחה. נסה דרך אחרת אם יש, או אמור בקצרה מה קרה.")
-    room = MAX_PROMPT - len(head) - len(tail)
+    room = MAX_PROMPT - len(head) - len(tail) - len(profile.describe())
     if past:
         head += "\n\nהשיחה עד כה:\n" + past[-max(room, 1000):]
     return head + tail
@@ -99,13 +99,13 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path)
     chosen = ["--model", model] if model else []
     if provider == "claude":
         persona = folder / "persona.txt"
-        persona.write_text(SYSTEM_PROMPT, encoding="utf-8")
+        persona.write_text(system_prompt(), encoding="utf-8")
         return [
             program, "-p", "--tools", "", "--system-prompt-file", str(persona),
             "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",
             "--disable-slash-commands", "--effort", "low", *chosen,
         ], prompt
-    full = f"{SYSTEM_PROMPT}\n{prompt}"
+    full = f"{system_prompt()}\n{prompt}"
     if provider == "codex":
         return [
             program, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",

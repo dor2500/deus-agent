@@ -16,7 +16,9 @@ API_PROVIDERS = ("gemini", "openai", "anthropic")
 PROVIDERS = ("auto", *CLI_PROVIDERS, "ollama", *API_PROVIDERS)
 STT_PROVIDERS = ("auto", "local", "gemini", "openai")
 WINDOWS_VOICE = "windows"
-VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural", WINDOWS_VOICE)
+LOCAL_VOICES = ("david", "adam", "michael", "noa")
+ONLINE_VOICES = ("he-IL-AvriNeural", "he-IL-HilaNeural")
+VOICES = (*LOCAL_VOICES, *ONLINE_VOICES, WINDOWS_VOICE)
 
 DEFAULTS = {
     "provider": "auto",
@@ -37,18 +39,19 @@ DEFAULTS = {
         "ollama": "http://localhost:11434/v1",
     },
     "api_keys": {"gemini": "", "openai": "", "anthropic": ""},
-    "voice": VOICES[0],
-    "voice_pitch_hz": -12,
-    "voice_rate_pct": -6,
-    "robotic": True,
+    # Named differently from version 1.2, so its saved voice does not hide the new one.
+    "speaker": VOICES[0],
+    "speech_rate": 0,
+    "metallic": False,
     "volume": 0.85,
     "microphone": "",
     "wake_word": True,
+    "user_name": "",
     "always_on_top": False,
 }
 
-_RANGES = {"volume": (0, 1), "voice_pitch_hz": (-50, 50), "voice_rate_pct": (-50, 50)}
-_CHOICES = {"provider": PROVIDERS, "stt_provider": STT_PROVIDERS, "voice": VOICES}
+_RANGES = {"volume": (0, 1), "speech_rate": (-30, 30)}
+_CHOICES = {"provider": PROVIDERS, "stt_provider": STT_PROVIDERS, "speaker": VOICES}
 
 
 def _merge(base: dict, changes: dict) -> dict:

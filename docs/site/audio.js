@@ -5,7 +5,7 @@ export class Speech {
     this.onChunk = onChunk;
     this.onFinished = onFinished;
     this.volume = 0.85;
-    this.robotic = true;
+    this.metallic = false;
     this.epoch = 0;
     this.queue = [];
     this.source = null;
@@ -29,7 +29,7 @@ export class Speech {
       // Volume comes after the analyser, so a quiet setting still animates.
       this.analyser.connect(this.output).connect(ctx.destination);
       this.spectrum = new Uint8Array(this.analyser.frequencyBinCount);
-      this.setRobotic(this.robotic);
+      this.setMetallic(this.metallic);
     }
     if (this.context.state === "suspended") this.context.resume();
   }
@@ -39,8 +39,8 @@ export class Speech {
     this.output?.gain.setTargetAtTime(value, this.context.currentTime, 0.02);
   }
 
-  setRobotic(on) {
-    this.robotic = on;
+  setMetallic(on) {
+    this.metallic = on;
     if (this.wet) this.wet.gain.value = on ? 0.38 : 0;
   }
 

@@ -19,7 +19,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.state import State
-from tools import registry
+from tools import profile, registry
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +31,7 @@ class Agent:
                  on_wake: Callable[[], None] = lambda: None):
         self.config = config
         self.memory = memory
+        profile.bind(config, memory)
         self.state = State.IDLE
         self._emit = emit
         self._lock = threading.RLock()

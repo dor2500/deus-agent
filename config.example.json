@@ -23,12 +23,12 @@
     "openai": "",
     "anthropic": ""
   },
-  "voice": "he-IL-AvriNeural",
-  "voice_pitch_hz": -12,
-  "voice_rate_pct": -6,
-  "robotic": true,
+  "speaker": "david",
+  "speech_rate": 0,
+  "metallic": false,
   "volume": 0.85,
   "microphone": "",
   "wake_word": true,
+  "user_name": "",
   "always_on_top": false
 }

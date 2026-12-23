@@ -30,7 +30,7 @@ STALLED_SECONDS = 3
 _HEARD = re.compile(r"^\W*(hi|hey|hay|high|ei|ay)\W+(de|di|da|do|the|tho)\w{0,3}[sz]e?\b", re.I)
 _HEARD_NOT = re.compile(r"^\W*\w+\W+(this|these|dies|dress|dis\w+)\b", re.I)
 # How the Hebrew model may spell the phrase at the start of a command.
-_WRITTEN = re.compile(r"^\W*(?:(?:ה?היי?|אי|הדי|היא|יי)\W*)?ה?ד[אעהי]*ו+[אע]?ס\b\W*")
+_WRITTEN = re.compile(r"^\W*(?:(?:ה?היי?|אי|הדי|היא|יי)\W*)?(?:ה?ד[אעהי]*ו+[אע]?ס\b\W*|דרס,\s*)")
 
 
 def is_phrase(text: str) -> bool:

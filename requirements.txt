@@ -5,4 +5,7 @@ numpy==2.5.5
 requests==2.34.2
 anthropic==2.25.0
 faster-whisper==1.2.1
+blue-onnx==3.1.0
+renikud-plus==0.5.0
+onnxruntime==1.29.0
 comtypes==1.5.1

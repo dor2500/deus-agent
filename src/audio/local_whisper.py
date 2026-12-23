@@ -4,11 +4,9 @@ A copy already in the Hugging Face cache is used as is. Otherwise the model is
 downloaded once, when the user asks for it.
 """
 
-import hashlib
 import io
 import logging
 import os
-import shutil
 import sys
 import threading
 import types
@@ -20,6 +18,7 @@ from typing import Callable
 import numpy as np
 import requests
 
+from src.audio import downloads
 from src.errors import DeusError
 from src.paths import data_dir
 
@@ -52,7 +51,6 @@ RATE = 16000
 
 _model = None
 _model_lock = threading.Lock()
-_download_lock = threading.Lock()
 
 
 def _url(model: Model, name: str) -> str:
@@ -82,58 +80,14 @@ def installed() -> bool:
     return all(find(model) for model in MODELS)
 
 
-def download(on_progress: Callable[[int], None]) -> None:
-    """Fetch missing models, resuming partial files. on_progress gets a percentage."""
-    if not _download_lock.acquire(blocking=False):
-        return
-    try:
-        for model in MODELS:
-            if not find(model):
-                _download_model(model, on_progress if model is HEBREW else lambda _percent: None)
-    except (requests.RequestException, OSError) as exc:
-        raise DeusError("ההורדה נקטעה. לחיצה נוספת תמשיך מאותה נקודה.", repr(exc)) from exc
-    finally:
-        _download_lock.release()
-
-
-def _download_model(model: Model, on_progress: Callable[[int], None]) -> None:
+def download(model: Model, on_bytes: Callable[[int], None]) -> None:
     folder = _own_folder(model)
     folder.mkdir(parents=True, exist_ok=True)
-    partial = folder / (WEIGHTS + ".part")
-    have = partial.stat().st_size if partial.exists() else 0
-    if shutil.disk_usage(folder).free < model.size - have + 500_000_000:
-        raise DeusError("אין מספיק מקום פנוי בדיסק. נדרשים כשני ג'יגה-בייט.")
     for name in model.files:
         response = requests.get(_url(model, name), timeout=30)
         response.raise_for_status()
         (folder / name).write_bytes(response.content)
-    if have < model.size:
-        _download_weights(model, partial, have, on_progress)
-    with partial.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    if digest != model.sha256:
-        partial.unlink()
-        raise DeusError("הקובץ שירד פגום. נסה להוריד שוב.", f"sha256 {digest}")
-    partial.replace(folder / WEIGHTS)
-
-
-def _download_weights(
-    model: Model, partial: Path, have: int, on_progress: Callable[[int], None]
-) -> None:
-    headers = {"Range": f"bytes={have}-"} if have else {}
-    with requests.get(_url(model, WEIGHTS), headers=headers, stream=True, timeout=30) as response:
-        response.raise_for_status()
-        if response.status_code != 206:
-            have = 0
-        shown = -1
-        with partial.open("ab" if have else "wb") as file:
-            for block in response.iter_content(1 << 20):
-                file.write(block)
-                have += len(block)
-                percent = min(99, have * 100 // model.size)
-                if percent != shown:
-                    on_progress(percent)
-                    shown = percent
+    downloads.fetch(_url(model, WEIGHTS), folder / WEIGHTS, model.size, model.sha256, on_bytes)
 
 
 def _open(folder: Path, threads: int):

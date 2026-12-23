@@ -3,7 +3,7 @@
 from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError, post
-from src.persona import SYSTEM_PROMPT
+from src.persona import system_prompt
 from tools import registry
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -48,7 +48,7 @@ def reply(config: Config, history: list[dict], tools: list) -> str:
             config,
             {
                 "model": config["models"]["gemini"],
-                "system_instruction": SYSTEM_PROMPT,
+                "system_instruction": system_prompt(),
                 "input": steps,
                 "tools": declarations,
             },

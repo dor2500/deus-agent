@@ -53,13 +53,17 @@ export function setupSettings(api, getSettings, apply) {
   });
 
   $("open-settings").addEventListener("click", async () => {
-    const settings = getSettings();
+    // DEUS may have learned a name or a fact since the last time.
+    const settings = await api.get_settings();
+    apply(settings);
     drafts = { models: { ...settings.models }, base_urls: { ...settings.base_urls }, api_keys: {} };
     field.provider.value = shown = settings.provider;
     field.stt_provider.value = settings.stt_provider;
-    field.pitch.value = settings.voice_pitch_hz;
-    field.robotic.checked = settings.robotic;
+    field.rate.value = settings.speech_rate;
+    field.metallic.checked = settings.metallic;
     field.wake_word.checked = settings.wake_word;
+    field.user_name.value = settings.user_name;
+    showFacts(settings.facts);
     showProvider();
     showSpeechModel({});
     const names = await api.get_microphones();
@@ -70,17 +74,44 @@ export function setupSettings(api, getSettings, apply) {
     dialog.showModal();
   });
 
+  function showFacts(facts) {
+    const box = $("facts");
+    box.open = false;
+    box.querySelector("summary").textContent = facts.length
+      ? `מה דאוס זוכר עליך (${facts.length})` : "דאוס עוד לא זוכר עליך דבר.";
+    box.querySelector("ul").replaceChildren(...facts.map(({ id, content }) => {
+      const item = document.createElement("li");
+      const text = document.createElement("span");
+      const remove = document.createElement("button");
+      text.textContent = content;
+      remove.type = "button";
+      remove.textContent = "מחיקה";
+      remove.setAttribute("aria-label", `מחיקת "${content}"`);
+      remove.addEventListener("click", async () => {
+        await api.forget_fact(id);
+        const left = facts.filter((fact) => fact.id !== id);
+        showFacts(left);
+        box.open = left.length > 0;
+      });
+      item.append(text, remove);
+      return item;
+    }));
+  }
+
   let downloading = false;
   function showSpeechModel({ percent, error }) {
-    if (percent === 100) getSettings().local_speech = true;
+    if (percent === 100) Object.assign(getSettings(), { local_speech: true, missing_mb: 0 });
     if (percent !== undefined) downloading = percent < 100;
     if (error) downloading = false;
-    $("speech-model").hidden = getSettings().local_speech && percent !== 100;
+    $("speech-model").hidden = !getSettings().missing_mb && percent !== 100;
     $("download-speech").hidden = downloading || percent === 100;
+    $("download-speech").textContent = `הורדה (${(getSettings().missing_mb / 1000).toFixed(1)}GB)`;
     if (error) $("speech-model-text").textContent = error;
-    else if (percent === 100) $("speech-model-text").textContent = "זיהוי הדיבור מוכן.";
-    else if (percent !== undefined) $("speech-model-text").textContent = `מוריד את זיהוי הדיבור: ${percent}%`;
-    else if (!downloading) $("speech-model-text").textContent = "כדי לדבר בלי מפתח, מורידים פעם אחת את זיהוי הדיבור.";
+    else if (percent === 100) $("speech-model-text").textContent = "ההתקנה הושלמה.";
+    else if (percent !== undefined) $("speech-model-text").textContent = `מוריד: ${percent}%`;
+    else if (!downloading) $("speech-model-text").textContent = getSettings().local_speech
+      ? "אפשר להוריד פעם אחת קול טבעי, שפועל גם בלי אינטרנט."
+      : "כדי לדבר עם דאוס, מורידים פעם אחת את זיהוי הדיבור ואת הקול.";
   }
   $("download-speech").addEventListener("click", () => {
     showSpeechModel({ percent: 0 });
@@ -97,9 +128,10 @@ export function setupSettings(api, getSettings, apply) {
       provider: field.provider.value,
       stt_provider: field.stt_provider.value,
       microphone: field.microphone.value,
-      voice_pitch_hz: Number(field.pitch.value),
-      robotic: field.robotic.checked,
+      speech_rate: Number(field.rate.value),
+      metallic: field.metallic.checked,
       wake_word: field.wake_word.checked,
+      user_name: field.user_name.value.trim(),
       ...drafts,
     }));
     dialog.close();

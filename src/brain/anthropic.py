@@ -5,7 +5,7 @@ from anthropic import Anthropic, APIConnectionError, APIStatusError
 from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError, error_for_status
-from src.persona import SYSTEM_PROMPT
+from src.persona import system_prompt
 from tools import registry
 
 
@@ -25,7 +25,7 @@ def reply(config: Config, history: list[dict], tools: list) -> str:
             response = client.beta.messages.create(
                 model=model,
                 max_tokens=16000,
-                system=SYSTEM_PROMPT,
+                system=system_prompt(),
                 messages=messages,
                 tools=declarations,
                 **options,

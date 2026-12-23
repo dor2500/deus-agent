@@ -12,7 +12,7 @@ import threading
 
 from src import brain
 from src.agent import Agent
-from src.audio import local_whisper, stt, windows_voice
+from src.audio import local_voice, local_whisper, models, stt, windows_voice
 from src.audio.recorder import list_microphones
 from src.config import Config
 from src.errors import DeusError
@@ -99,6 +99,7 @@ class Api:
     def ready(self) -> dict:
         self._bus.page_ready()
         stt.preload(self._config)
+        local_voice.preload()
         self._agent.update_wake_listener()
         threading.Thread(target=computer.apps, daemon=True).start()
         return {"settings": self._settings(), "history": self._memory.recent(200)}
@@ -107,7 +108,9 @@ class Api:
         return self._config.public() | {
             "ready": brain.ready(self._config),
             "installed": brain.installed(),
+            "facts": self._memory.facts(),
             "local_speech": local_whisper.installed(),
+            "missing_mb": models.missing_mb(),
             "windows_voice": windows_voice.is_installed(),
         }
 
@@ -116,13 +119,14 @@ class Api:
 
     def _download_speech(self) -> None:
         try:
-            local_whisper.download(lambda percent: self._bus.emit("speech_model", percent=percent))
+            models.download(lambda percent: self._bus.emit("speech_model", percent=percent))
         except DeusError as exc:
             log.warning("Speech model download failed: %s", exc.detail or exc)
             self._bus.emit("speech_model", error=str(exc))
             return
         self._bus.emit("speech_model", percent=100)
         stt.preload(self._config)
+        local_voice.preload()
         self._agent.update_wake_listener()
 
     def get_microphones(self) -> list[str]:
@@ -135,6 +139,12 @@ class Api:
             if before != (self._config["wake_word"], self._config["microphone"]):
                 self._agent.update_wake_listener()
         return self._settings()
+
+    def get_settings(self) -> dict:
+        return self._settings()
+
+    def forget_fact(self, fact_id: int) -> None:
+        self._memory.delete_fact(int(fact_id))
 
     def clear_history(self) -> None:
         self._memory.clear()

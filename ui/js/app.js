@@ -76,10 +76,10 @@ window.deus = { receive: (events) => events.forEach((event) => handlers[event.na
 
 function applySettings(next) {
   settings = next;
-  $("voice").value = next.voice;
+  $("voice").value = next.speaker;
   $("volume").value = next.volume;
   speech.setVolume(next.volume);
-  speech.setRobotic(next.robotic);
+  speech.setMetallic(next.metallic);
   $("pin").setAttribute("aria-pressed", next.always_on_top);
   $("model").title = next.models[next.provider] || next.provider;
   $("voice").querySelector("[value=windows]").hidden = !next.windows_voice;
@@ -142,7 +142,7 @@ function bindControls() {
   });
 
   $("voice").addEventListener("change", async (event) => {
-    applySettings(await api.save_settings({ voice: event.target.value }));
+    applySettings(await api.save_settings({ speaker: event.target.value }));
     event.target.blur();
   });
   $("volume").addEventListener("input", (event) => speech.setVolume(Number(event.target.value)));

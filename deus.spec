@@ -9,7 +9,7 @@ a = Analysis(
     # Tools and chat providers are imported by name at runtime.
     hiddenimports=collect_submodules("tools") + collect_submodules("src"),
     # av and onnxruntime are only needed for features DEUS does not use.
-    excludes=["av", "onnxruntime", "tkinter", "PIL", "pytest", "PyQt5", "PyQt6", "PySide6", "gi"],
+    excludes=["av", "onnx", "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools", "soundfile", "phonemizer", "tkinter", "PIL", "pytest", "PyQt5", "PyQt6", "PySide6", "gi"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

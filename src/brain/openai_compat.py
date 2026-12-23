@@ -5,7 +5,7 @@ import json
 from src.brain import MAX_TOOL_ROUNDS
 from src.config import Config
 from src.errors import DeusError, post
-from src.persona import SYSTEM_PROMPT
+from src.persona import system_prompt
 from tools import registry
 
 
@@ -16,7 +16,7 @@ def reply(
     key = config.api_key(provider)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     url = config["base_urls"][provider].rstrip("/") + "/chat/completions"
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": system_prompt()}]
     messages += [{"role": m["role"], "content": m["content"]} for m in history]
     declarations = [
         {

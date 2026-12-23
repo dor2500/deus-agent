@@ -10,14 +10,14 @@
 
 ## מה יש בו
 
-- **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול עמוק.
+- **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול טבעי שנוצר במחשב. אפשר לבחור בין דויד, אדם, מיכאל ונועה.
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
 - **"היי דאוס":** אומרים את זה בלי לגעת במחשב, והוא מתעורר ומקשיב. אפשר לכבות בהגדרות.
 - **שליטה במחשב:** פותח וסוגר תוכנות, פותח אתרים, תיקיות וקבצים, ושולט בקול, במוזיקה ובנעילה.
 - **בלי מפתח API:** דאוס משתמש בבינה שכבר מותקנת במחשב: Claude Code, Antigravity (Gemini), Codex או Ollama. אם אחת לא זמינה, הוא עובר לבאה.
 - **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
-- **זיכרון:** היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
+- **מכיר אותך:** דאוס פונה אליך בשם וזוכר עליך דברים שסיפרת לו. בהגדרות רואים מה הוא זוכר ומוחקים כל פרט. גם היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
 - **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows ונפתחים רק בחשבון שלך.
 
 | מאזין | חושב |
@@ -28,8 +28,8 @@
 
 ## איך משתמשים
 
-1. מפעילים את `DEUS.exe`. אין צורך בהתקנה.
-2. בפעם הראשונה, פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה) ומורידים את זיהוי הדיבור, 1.6GB. אם המודל כבר נמצא במטמון של Hugging Face, דאוס משתמש בו בלי הורדה.
+1. מורידים מ[דף הגרסאות](https://github.com/dor2500/deus-agent/releases/latest) את `DEUS-setup.exe` ומתקינים, בלי הרשאות מנהל. מי שמעדיף בלי התקנה מפעיל ישירות את `DEUS.exe`.
+2. בפעם הראשונה, פותחים את ההגדרות (הכפתור העגול בפינה הימנית התחתונה) ומורידים את זיהוי הדיבור ואת הקול, 2.1GB יחד. אם מודל הדיבור כבר נמצא במטמון של Hugging Face, דאוס משתמש בו בלי הורדה, ונשאר רק הקול, 0.5GB.
 3. אומרים "היי דאוס, תפתח לי מחשבון", או מקישים על רווח ומדברים. ההקלטה נעצרת לבד כשמשתתקים.
 
 | פעולה | מקש |
@@ -45,7 +45,7 @@
 
 כש"היי דאוס" פועל, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו "היי דאוס" נמחק מהזיכרון מיד. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח.
 
-ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama היא נשארת במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft, אלא אם בחרת בקול של Windows. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
+ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
 
 </div>
 
@@ -71,7 +71,7 @@ venv\Scripts\python src\main.py
 .\build.ps1
 ```
 
-This installs dependencies, regenerates the icon, runs the tests and writes `dist\DEUS.exe`. The executable is unsigned, so SmartScreen may warn on first launch.
+This installs dependencies, regenerates the icon, runs the tests and writes `dist\DEUS.exe` and the per-user installer `dist\DEUS-setup.exe`, which needs [Inno Setup](https://jrsoftware.org/isdl.php) 6.7 or newer. Both files are unsigned, so SmartScreen may warn on first launch.
 
 GitHub Actions builds every push to `main` as an artifact. Pushing a `v*` tag also publishes a release.
 
@@ -81,7 +81,7 @@ Settings live in `%LOCALAPPDATA%\DEUS\config.json`. A `config.json` placed next 
 
 No API key is needed. With `"provider": "auto"`, DEUS tries the installed tools in this order: Claude Code, Antigravity (`agy`), Codex, Ollama, and then any provider with a saved key. A tool that fails, for example because its quota ran out, moves to the end of the list for ten minutes. The tools use their own sign-in and run in an empty folder: Claude with all tools disabled, Codex and Antigravity in their sandboxes.
 
-Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2). None of the command-line tools produce speech, so the voice comes from Microsoft's online voices, with the Hebrew voice built into Windows as the offline fallback.
+Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo-ct2](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2). None of the command-line tools produce speech, so DEUS speaks with [BlueTTS v3](https://huggingface.co/notmax123/BlueV3-onnx), also on the CPU. Microsoft's online voices and then the Hebrew voice built into Windows are the fallbacks. Both models are downloaded once from the settings window, pinned to a fixed revision and checked against their SHA-256.
 
 ## Layout
 
@@ -91,8 +91,9 @@ Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo
 | `src/bridge.py` | JavaScript API and the ordered event queue |
 | `src/brain/` | One module per AI provider |
 | `src/audio/` | Microphone, speech-to-text and text-to-speech |
-| `tools/` | Functions the model may call |
+| `tools/` | Functions the model may call, including `profile.py`, the user's name and remembered facts |
 | `ui/` | Interface: HTML, CSS and canvas HUD |
+| `installer/` | Inno Setup script |
 
 The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Systran/faster-whisper-tiny.en), run only when a loudness check hears speech begin. Simple commands ("open Chrome") are matched in `src/shortcuts.py` and run without the AI. The actions in `tools/computer.py` are a fixed list: there is no command line, deletion, installation or shutdown, and uninstallers are filtered out of the program list.
 
@@ -110,4 +111,9 @@ To work on the interface in a browser, run `venv\Scripts\python scripts\preview_
 
 The project website lives in `docs/` and is published at https://dor2500.github.io/deus-agent/ from branch `main`, folder `/docs`. It reuses `eye.js`, `liquid.js` and `audio.js`; after changing them in `ui/js/`, copy them to `docs/site/`.
 
-The bundled Assistant font is licensed under the [SIL Open Font License](assets/fonts/OFL.txt).
+## Third-party licences
+
+- The bundled Assistant font: [SIL Open Font License](assets/fonts/OFL.txt).
+- [BlueTTS](https://pypi.org/project/blue-onnx/) and the BlueV3 models: MIT. The audio decoder derives from Supertonic 3 by Supertone Inc. and is under [BigScience OpenRAIL-M](https://huggingface.co/notmax123/BlueV3-onnx/blob/main/LICENSES.md), whose use restrictions also apply to the voice in DEUS.
+- The voices are style tokens computed from [LibriTTS-R](https://www.openslr.org/141/) speakers 708 (david), 8088 (adam), 7228 (michael) and 1088 (noa): CC BY 4.0, Y. Koizumi et al., 2023.
+- [RenikudPlus](https://huggingface.co/notmax123/RenikudPlus) Hebrew pronunciation: Apache-2.0. polyg2p English pronunciation: Apache-2.0, with data from the CMU Pronouncing Dictionary. Its notices are downloaded with the models.

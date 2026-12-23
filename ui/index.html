@@ -35,12 +35,12 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.2</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.3</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.2</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.3</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -52,8 +52,12 @@
       <svg viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>
     </button>
     <select id="voice" aria-label="קול">
-      <option value="he-IL-AvriNeural">קול: אברי</option>
-      <option value="he-IL-HilaNeural">קול: הילה</option>
+      <option value="david">קול: דויד</option>
+      <option value="adam">קול: אדם</option>
+      <option value="michael">קול: מיכאל</option>
+      <option value="noa">קול: נועה</option>
+      <option value="he-IL-AvriNeural">קול: אברי, מקוון</option>
+      <option value="he-IL-HilaNeural">קול: הילה, מקוון</option>
       <option value="windows">קול: Windows</option>
     </select>
     <label class="volume" title="עוצמה">
@@ -110,15 +114,20 @@
             <option value="openai">תואם OpenAI, עם מפתח</option>
           </select>
         </label>
+        <label>איך לקרוא לך <input name="user_name" maxlength="40" autocomplete="off"></label>
         <label>מיקרופון <select name="microphone"></select></label>
-        <label>גובה קול <input name="pitch" type="range" min="-40" max="10" step="1"></label>
-        <label class="check"><input name="robotic" type="checkbox"> גוון מכונה</label>
+        <label>מהירות דיבור <input name="rate" type="range" min="-30" max="30" step="5"></label>
+        <label class="check"><input name="metallic" type="checkbox"> גוון מכונה</label>
         <label class="check"><input name="wake_word" type="checkbox"> להתעורר כשאומרים "היי דאוס"</label>
       </div>
       <p id="settings-note"></p>
+      <details id="facts">
+        <summary></summary>
+        <ul></ul>
+      </details>
       <div id="speech-model">
         <p id="speech-model-text"></p>
-        <button type="button" id="download-speech">הורדה (1.6GB)</button>
+        <button type="button" id="download-speech"></button>
       </div>
       <div class="actions">
         <button type="submit" class="primary">שמירה</button>

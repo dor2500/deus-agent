@@ -3,13 +3,12 @@
 import hashlib
 import json
 import subprocess
-from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from src import brain
-from src.audio import local_whisper, stt, tts, windows_voice
+from src.audio import downloads, local_voice, local_whisper, models, stt, tts, windows_voice
 from src.brain import local_cli, ollama
 from src.config import Config
 from src.errors import DeusError
@@ -141,28 +140,59 @@ class FakeDownload:
         yield self.content
 
 
-def test_download_resumes_and_verifies(monkeypatch):
+def test_download_resumes_and_verifies(monkeypatch, tmp_path):
     data = b"0123456789"
-    model = replace(local_whisper.HEBREW, size=len(data), sha256=hashlib.sha256(data).hexdigest())
-    monkeypatch.setattr(local_whisper, "HEBREW", model)
-    monkeypatch.setattr(local_whisper, "MODELS", (model,))
+    digest = hashlib.sha256(data).hexdigest()
     starts = []
 
-    def get(url, headers=None, **_):
-        start = int((headers or {}).get("Range", "bytes=0-")[6:-1])
-        if url.endswith("model.bin"):
-            starts.append(start)
-        return FakeDownload(data, start)
+    def get(_url, headers=None, **_):
+        starts.append(int((headers or {}).get("Range", "bytes=0-")[6:-1]))
+        return FakeDownload(data, starts[-1])
 
-    monkeypatch.setattr(local_whisper.requests, "get", get)
-    folder = local_whisper._own_folder(model)
-    folder.mkdir(parents=True)
-    (folder / "model.bin.part").write_bytes(data[:4])
-    local_whisper.download(lambda _percent: None)
-    assert starts == [4]
-    assert (folder / "model.bin").read_bytes() == data
-    (folder / "model.bin").unlink()
-    (folder / "model.bin.part").write_bytes(b"xxxx")
+    monkeypatch.setattr(downloads.requests, "get", get)
+    target = tmp_path / "new" / "model.bin"
+    target.parent.mkdir()
+    partial = target.with_name("model.bin.part")
+    partial.write_bytes(data[:4])
+    downloads.fetch("u", target, len(data), digest, lambda _have: None)
+    assert starts == [4] and target.read_bytes() == data
+    partial.write_bytes(b"xxxx")
     with pytest.raises(DeusError, match="פגום"):
-        local_whisper.download(lambda _percent: None)
-    assert not (folder / "model.bin.part").exists()
+        downloads.fetch("u", target, len(data), digest, lambda _have: None)
+    assert not partial.exists()
+
+
+def test_only_missing_parts_are_downloaded(monkeypatch):
+    fetched, shown = [], []
+    monkeypatch.setattr(local_whisper, "find", lambda *_: "folder")
+
+    def fetch(url, target, size, _sha, on_bytes):
+        fetched.append(url)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("wb") as file:
+            file.truncate(size)
+        on_bytes(size)
+
+    monkeypatch.setattr(downloads, "fetch", fetch)
+    monkeypatch.setattr(local_voice, "_FILES", (("a.bin", 30, ""), ("b/c.bin", 70, "")))
+    models.download(shown.append)
+    assert len(fetched) == 2 and shown == [30, 99]
+    assert models.missing_mb() == 0 and local_voice.installed()
+    models.download(shown.append)
+    assert len(fetched) == 2
+
+
+def test_voices_fall_back_in_order(config, monkeypatch):
+    used = []
+
+    async def online(_text, voice, *_):
+        used.append(voice)
+        return b"online"
+
+    monkeypatch.setattr(tts, "_online_again_at", 0.0)
+    monkeypatch.setattr(tts, "_hedged", online)
+    monkeypatch.setattr(local_voice, "synthesize", lambda *_: b"local")
+    assert tts.synthesize(config, "שלום") == b"online"
+    assert used == ["he-IL-AvriNeural"]
+    monkeypatch.setattr(local_voice, "installed", lambda: True)
+    assert tts.synthesize(config, "שלום") == b"local"

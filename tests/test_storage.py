@@ -23,13 +23,13 @@ def test_plain_key_in_file_is_encrypted_on_load(tmp_path):
 
 
 def test_invalid_values_are_rejected(config):
-    config.update({"provider": "nope", "volume": 9, "robotic": "yes", "junk": 1,
-                   "models": {"gemini": ""}, "voice_pitch_hz": -3.7})
+    config.update({"provider": "nope", "volume": 9, "metallic": "yes", "junk": 1,
+                   "models": {"gemini": ""}, "speech_rate": -3.7})
     assert config["provider"] == "auto"
     assert config["volume"] == 1
-    assert config["robotic"] is True
+    assert config["metallic"] is False
     assert config["models"]["gemini"] == "gemini-flash-latest"
-    assert config["voice_pitch_hz"] == -3
+    assert config["speech_rate"] == -3
 
 
 def test_broken_file_is_kept(tmp_path):
@@ -52,3 +52,10 @@ def test_memory_keeps_order_and_persists(tmp_path):
     assert [m["content"] for m in Memory(tmp_path / "h.db").recent()] == ["a", "b", "c", "d"]
     memory.clear()
     assert memory.recent() == []
+
+
+def test_voice_from_an_older_version_gives_way_to_the_new_one(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"voice": "windows", "robotic": True, "volume": 0.4}), encoding="utf-8")
+    config = Config(path)
+    assert (config["speaker"], config["metallic"], config["volume"]) == ("david", False, 0.4)

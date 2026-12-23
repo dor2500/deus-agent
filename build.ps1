@@ -1,4 +1,4 @@
-# Builds dist/DEUS.exe. Usage: ./build.ps1 [-SkipTests]
+# Builds dist/DEUS.exe and dist/DEUS-setup.exe. Usage: ./build.ps1 [-SkipTests]
 param([switch]$SkipTests)
 
 $ErrorActionPreference = 'Stop'
@@ -22,5 +22,18 @@ Invoke-Step 'Generate icon' { & $python scripts/make_icon.py }
 if (-not $SkipTests) { Invoke-Step 'Run tests' { & $python -m pytest -q } }
 Invoke-Step 'Build executable' { & $python -m PyInstaller --noconfirm --clean --log-level WARN deus.spec }
 
-$exe = Get-Item (Join-Path $PSScriptRoot 'dist\DEUS.exe')
-Write-Host ("Built {0} ({1:N1} MB)" -f $exe.FullName, ($exe.Length / 1MB))
+# The version shown in the window is the single source for the installer.
+$page = Get-Content -Raw -Encoding utf8 ui/index.html
+if ($page -notmatch 'V(\d+\.\d+(?:\.\d+)?)<') { throw 'No version found in ui/index.html' }
+$version = $Matches[1]
+if ($version.Split('.').Count -eq 2) { $version += '.0' }
+
+$iscc = @("${env:ProgramFiles(x86)}", $env:ProgramFiles, "$env:LOCALAPPDATA\Programs") |
+    ForEach-Object { Join-Path $_ 'Inno Setup 6\ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6.7 or newer is needed for the installer: https://jrsoftware.org/isdl.php' }
+Invoke-Step 'Build installer' { & $iscc /Qp "/DAppVersion=$version" installer/deus.iss }
+
+foreach ($name in 'DEUS.exe', 'DEUS-setup.exe') {
+    $file = Get-Item (Join-Path $PSScriptRoot "dist\$name")
+    Write-Host ("Built {0} ({1:N1} MB)" -f $file.FullName, ($file.Length / 1MB))
+}
