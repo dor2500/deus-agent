@@ -7,12 +7,13 @@ pay, send or run something waits for the user's spoken approval (see consent.py)
 
 import ctypes
 import logging
+import random
 import re
 import time
 from contextlib import contextmanager
 from ctypes import wintypes
 from dataclasses import dataclass
-from urllib.parse import quote_plus, urlsplit
+from urllib.parse import parse_qs, quote_plus, urlsplit
 
 from tools import computer, consent
 from tools.registry import tool
@@ -31,9 +32,12 @@ _OFFSCREEN, _ENABLED = 30022, 30010
 _CLICKABLE = {
     50000, 50002, 50003, 50005, 50007, 50011, 50013, 50019, 50024, 50029, 50031,
 }  # Button, check box, combo box, link, list item, menu item, radio button, tab, tree item, data item, split button
-_LINK = 50005
+_LINK, _DOCUMENT = 50005, 50030
 _DESCENDANTS = 4
 _LIMIT = 4000
+_STYLES = ("רוק ישראלי", "פופ ישראלי", "מזרחית", "שירי ארץ ישראל", "רוק", "פופ", "סול ו-R&B", "ג'אז",
+           "אלקטרוני", "היפ הופ", "פולק", "דיסקו", "אינדי", "לטיני")
+_PERIODS = ("שנות השישים והשבעים", "שנות השמונים", "שנות התשעים", "שנות האלפיים", "העשור האחרון")
 _LOAD_SECONDS = 15
 _WINDOW_SECONDS = 8
 
@@ -156,6 +160,9 @@ def _front_window() -> tuple[int, str, str] | None:
 
 
 def _focus(window: int) -> bool:
+    if _USER.IsIconic(wintypes.HWND(window)):
+        _USER.ShowWindow(wintypes.HWND(window), 9)
+        time.sleep(0.3)
     if _USER.GetForegroundWindow() != window:
         # Windows gives the focus away only to a program that handled the latest
         # input. A lone Alt press and release counts, and opens no menu here.
@@ -381,6 +388,51 @@ def press_keys(keys: str) -> dict:
     return consent.ask(f"ללחוץ על {combo.replace('+', ' ')} בחלון הקדמי?", lambda: _press_in(window[0], names))
 
 
+def open_zen_tab(url: str) -> bool:
+    """Open a tab in the main window of the Zen browser, the way a person would.
+
+    Zen shows links from other programs in a small separate window.
+    """
+    window = next((w[0] for w in computer._windows()
+                   if w[2].casefold() == "zen" and "Little Zen" not in w[1]), None)
+    if not window or not _focus(window):
+        return False
+    _strike(["ctrl", "t"])
+    for _ in range(10):
+        time.sleep(0.15)
+        if _USER.GetForegroundWindow() == window and _SEARCH_FIELD.search(_focused_field()[1]):
+            if not _write(window, url):
+                return False
+            _strike(["enter"])
+            return True
+    return False
+
+
+def _shows(window: int, song: str) -> bool:
+    """Whether a browser window is on the YouTube search for this song."""
+    automation = _automation()
+    # Zen describes background tabs too. Only the one on screen counts.
+    pages = automation.ElementFromHandle(window).FindAll(_DESCENDANTS, automation.CreateAndCondition(
+        automation.CreatePropertyCondition(_TYPE, _DOCUMENT),
+        automation.CreatePropertyCondition(_OFFSCREEN, False)))
+    return any(_is_search(str(pages.GetElement(i).GetCurrentPropertyValue(_VALUE) or ""), song)
+               for i in range(pages.Length))
+
+
+def _is_search(address: str, song: str) -> bool:
+    try:
+        parts = urlsplit(address)
+    except ValueError:
+        return False
+    return (parts.hostname == "www.youtube.com" and parts.path == "/results"
+            and parse_qs(parts.query).get("search_query") == [song])
+
+
+@tool("song_idea", "A random direction, for use only when the user wants a song without saying which.")
+def song_idea() -> dict:
+    return {"style": random.choice(_STYLES), "period": random.choice(_PERIODS)}
+
+
 def _is_video(link: str) -> bool:
     parts = urlsplit(link)
     host = parts.hostname or ""
@@ -393,7 +445,7 @@ def _videos(window: int) -> list[Control]:
 
 @tool("play_song", "Play one song or video: opens YouTube, moves the mouse to the first result and clicks "
       "it. Give the exact song name and artist. When the user asks for a random song or for your choice, "
-      "pick a real, well-known one yourself, different from songs already played in the conversation.",
+      "pick a real, well-known one yourself that fits song_idea, different from songs already played in the conversation.",
       {"song_and_artist": {"type": "string"}}, action=True)
 def play_song(song_and_artist: str) -> dict:
     song = song_and_artist.strip()[:120]
@@ -403,9 +455,11 @@ def play_song(song_and_artist: str) -> dict:
     deadline = time.monotonic() + _LOAD_SECONDS
     while time.monotonic() < deadline:
         time.sleep(0.4)
-        window = _top_window()
-        # The page title repeats the search, which tells it from an older YouTube tab.
-        if not window or "youtube" not in window[1].casefold() or song.casefold() not in window[1].casefold():
+        # The address tells the search from older tabs that play the same song.
+        # The browser may open it behind another window.
+        window = next((w for w in computer._windows()
+                       if "youtube" in w[1].casefold() and _shows(w[0], song)), None)
+        if not window or not _focus(window[0]):
             continue
         with _real_pixels():
             if not _videos(window[0]):

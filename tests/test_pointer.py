@@ -1,9 +1,10 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from src import brain, shortcuts
-from tools import consent, pointer, registry
+from tools import computer, consent, pointer, registry
 
 BOX = (0, 0, 100, 40)
 
@@ -88,9 +89,12 @@ def test_enter_runs_a_search(screen, monkeypatch):
     assert screen[0] == [("keys", "enter")]
 
 
-def test_song_skips_adverts(screen, bare_computer):
+def test_song_skips_adverts(screen, bare_computer, monkeypatch):
     done, window, controls = screen
     window[0] = (7, "Yesterday Beatles - YouTube", "firefox")
+    window.insert(0, (5, "Yesterday Beatles - YouTube", "firefox"))
+    monkeypatch.setattr(computer, "_windows", lambda: [(3, "Mail", "outlook"), *window])
+    monkeypatch.setattr(pointer, "_shows", lambda handle, song: handle == 7 and song == "Yesterday Beatles")
     controls[:] = [
         pointer.Control("Advert", "https://www.googleadservices.com/watch?v=1", BOX),
         pointer.Control("Channel", "https://www.youtube.com/@beatles", BOX),
@@ -108,3 +112,25 @@ def test_question_replaces_what_the_ai_said(screen, config, monkeypatch):
         {"tool": "press_keys", "arguments": {"keys": "esc"}}], "say": "שלחתי."}))
     assert "לאשר" in brain.think(config, [{"role": "user", "content": "שלח"}])
     assert screen[0] == []
+
+
+@pytest.mark.parametrize("name, tab, plain", [
+    ("zen.exe", True, []), ("zen.exe", False, ["https://example.com"]), ("chrome.exe", True, ["https://example.com"])])
+def test_links_open_in_the_default_browser(monkeypatch, name, tab, plain):
+    opened, tabs = [], []
+    monkeypatch.setattr(computer, "_default_browser", lambda: Path(name))
+    monkeypatch.setattr(pointer, "open_zen_tab", lambda url: tabs.append(url) or tab)
+    monkeypatch.setattr(computer.os, "startfile", opened.append)
+    computer._start("https://example.com")
+    computer._start("shell:Desktop")
+    assert opened == [*plain, "shell:Desktop"]
+    assert tabs == (["https://example.com"] if name == "zen.exe" else [])
+
+
+@pytest.mark.parametrize("address, found", [
+    ("https://www.youtube.com/results?search_query=%D7%99%D7%A8%D7%97+a", True),
+    ("https://www.youtube.com/results?search_query=other", False),
+    ("https://www.youtube.com/watch?v=1", False),
+    ("https://example.com/results?search_query=%D7%99%D7%A8%D7%97+a", False)])
+def test_search_page_is_known_by_its_address(address, found):
+    assert pointer._is_search(address, "ירח a") is found

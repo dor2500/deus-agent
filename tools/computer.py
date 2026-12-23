@@ -12,6 +12,7 @@ import re
 import subprocess
 import threading
 import time
+import winreg
 from ctypes import wintypes
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -48,6 +49,7 @@ _KEYS = {
     "play_pause": 0xB3, "next": 0xB0, "previous": 0xB1, "stop": 0xB2,
 }
 _WM_CLOSE = 0x0010
+_BROWSER_CHOICE = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice"
 _OWN_PROCESS = os.getpid()
 
 _apps: dict[str, str] = {}
@@ -59,10 +61,34 @@ opened_at = 0.0
 top_before_open: tuple[int, str] | None = None
 
 
+def _default_browser() -> Path | None:
+    """Program file of the browser that the user chose in Windows."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _BROWSER_CHOICE) as key:
+            kind = winreg.QueryValueEx(key, "ProgId")[0]
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, kind + r"\shell\open\command") as key:
+            command = winreg.QueryValueEx(key, "")[0]
+    except OSError:
+        return None
+    program = re.match(r'"([^"]+\.exe)"|(\S+\.exe)', command, re.I)
+    path = Path(program[1] or program[2]) if program else None
+    return path if path and path.is_file() else None
+
+
+def _start(target: str) -> None:
+    browser = _default_browser() if target.startswith(("http://", "https://")) else None
+    if browser and browser.stem.casefold() == "zen":
+        from tools import pointer
+
+        if pointer.open_zen_tab(target):
+            return
+    os.startfile(target)
+
+
 def _open(target: str) -> None:
     global opened_at, top_before_open
     top_before_open = next((window[:2] for window in _windows()), None)
-    os.startfile(target)
+    _start(target)
     opened_at = time.monotonic()
 
 
