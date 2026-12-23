@@ -49,6 +49,7 @@ def main() -> None:
         "--disable-backgrounding-occluded-windows",
     )).strip()
     folder = data_dir()
+    logging.getLogger("comtypes").setLevel(logging.WARNING)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

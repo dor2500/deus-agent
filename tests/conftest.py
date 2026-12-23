@@ -1,4 +1,5 @@
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from src import brain  # noqa: E402
 from src.audio import local_whisper  # noqa: E402
 from src.brain import local_cli, ollama  # noqa: E402
 from src.config import Config  # noqa: E402
-from tools import computer  # noqa: E402
+from tools import computer, consent, pointer  # noqa: E402
 
 START_MENU = [
     {"Name": "Google Chrome", "AppID": "Chrome"},
@@ -32,6 +33,11 @@ def bare_computer(tmp_path, monkeypatch):
     monkeypatch.setattr(computer, "_open", lambda target: acts.append(("open", target)))
     monkeypatch.setattr(computer, "_press", lambda key, times=1: acts.append(("press", key, times)))
     monkeypatch.setattr(computer, "_windows", lambda: [])
+    monkeypatch.setattr(computer, "opened_at", 0.0)
+    monkeypatch.setattr(pointer, "_USER", None)
+    monkeypatch.setattr(pointer, "_top_window", lambda: None)
+    monkeypatch.setattr(pointer, "_real_pixels", nullcontext)
+    monkeypatch.setattr(consent, "_pending", None)
     monkeypatch.setattr(computer, "_read_start_menu", lambda: START_MENU)
     monkeypatch.setattr(computer, "_apps", {})
     monkeypatch.setattr(brain, "_failed_at", {})

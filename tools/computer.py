@@ -1,4 +1,4 @@
-"""Actions on this computer, limited to a fixed set of safe operations.
+"""Programs, sites, files and sound. The mouse and keyboard are in pointer.py.
 
 Nothing here runs a command line, deletes, installs or shuts down. Programs are
 opened only by their Start menu entry, never by a path the model supplies.
@@ -53,10 +53,17 @@ _OWN_PROCESS = os.getpid()
 _apps: dict[str, str] = {}
 _apps_at = 0.0
 _apps_lock = threading.Lock()
+# When something was last opened, and the window on top just before. Lets the
+# mouse and keyboard wait for the new window.
+opened_at = 0.0
+top_before_open: tuple[int, str] | None = None
 
 
 def _open(target: str) -> None:
+    global opened_at, top_before_open
+    top_before_open = next((window[:2] for window in _windows()), None)
     os.startfile(target)
+    opened_at = time.monotonic()
 
 
 def _press(key: int, times: int = 1) -> None:

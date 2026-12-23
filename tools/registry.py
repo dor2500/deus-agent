@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 import tools
+from tools import consent
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,8 @@ def run(name: str, arguments: dict) -> tuple[str, bool]:
         return json.dumps({"error": f"unknown tool {name}"}), True
     if not isinstance(arguments, dict) or set(arguments) != set(entry.schema["properties"]):
         return json.dumps({"error": "arguments do not match the schema"}), True
+    if entry.action and consent.question():
+        return json.dumps({"error": "nothing else runs until the user approves or refuses"}), True
     log.info("Running tool %s", name)
     try:
         return json.dumps(entry.function(**arguments), ensure_ascii=False), False

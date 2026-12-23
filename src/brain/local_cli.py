@@ -17,7 +17,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.paths import data_dir
 from src.persona import system_prompt
-from tools import computer, profile, registry
+from tools import computer, consent, profile, registry
 
 log = logging.getLogger(__name__)
 
@@ -169,6 +169,8 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
             outcome = json.loads(text)
             failed = failed or broken or "error" in outcome
             results.append({"tool": name, "arguments": arguments, "result": outcome})
+            if consent.question():
+                return consent.question()
         if not failed:
             return request["say"] or "בוצע."
     raise DeusError("המשימה דרשה יותר מדי צעדים.")

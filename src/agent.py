@@ -19,7 +19,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.state import State
-from tools import profile, registry
+from tools import consent, profile, registry
 
 log = logging.getLogger(__name__)
 
@@ -151,7 +151,8 @@ class Agent:
 
     def speech_finished(self, turn: int) -> None:
         if self.state is State.SPEAKING:
-            self._advance(turn, State.IDLE)
+            if self._advance(turn, State.IDLE) and consent.question():
+                self.listen(True)  # Hear the yes or no without a wake phrase.
 
     # -- Worker ------------------------------------------------------------
 
@@ -168,7 +169,7 @@ class Agent:
                 return
             history = self.memory.recent(CONTEXT_MESSAGES) + [{"role": "user", "content": text}]
             registry.load_all()
-            answer = shortcuts.run(text) or brain.think(self.config, history)
+            answer = consent.answer(text) or shortcuts.run(text) or brain.think(self.config, history)
             with self._lock:
                 if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
                     return

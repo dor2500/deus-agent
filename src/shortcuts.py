@@ -7,9 +7,11 @@ including a request with two parts, goes to the AI.
 import json
 import re
 
-from tools import computer, registry
+from tools import computer, consent, registry
 
 _OPEN = re.compile(r"^(?:בבקשה )?(?:ת?פתחי?|ת?פעילי?|הפעל|הפעילי?|תריץ|הרץ)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
+_CLICK = re.compile(r"^(?:בבקשה )?(?:ת?לח(?:ץ|צי)|תקליקי?)(?: לי)?(?: עם העכבר)? על (?:ה?כפתור |ה?קישור )?(.+?)(?: בבקשה)?$")
+_SCROLLS = {"תגלול למטה": "down", "גלול למטה": "down", "תגלול למעלה": "up", "גלול למעלה": "up"}
 _CLOSE = re.compile(r"^(?:בבקשה )?(?:ת?סגור|סגרי)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
 
 # Spoken Hebrew names to names in the Start menu.
@@ -57,7 +59,9 @@ def _exact_app(name: str) -> str | None:
 
 def _run(tool: str, arguments: dict, said: str) -> str | None:
     text, failed = registry.run(tool, arguments)
-    return None if failed or "error" in json.loads(text) else said
+    if failed or "error" in json.loads(text):
+        return None
+    return consent.question() or said
 
 
 def run(text: str) -> str | None:
@@ -66,6 +70,13 @@ def run(text: str) -> str | None:
     if text in _COMMANDS:
         command, said = _COMMANDS[text]
         return _run("media_control", {"command": command}, said)
+
+    if text in _SCROLLS:
+        return _run("scroll", {"direction": _SCROLLS[text], "pages": 1}, "בוצע.")
+    clicking = _CLICK.match(text)
+    if clicking:
+        # If no such words are on the screen, the AI may know the English label.
+        return _run("click_on", {"label": clicking[1], "how": "left"}, "לחצתי.")
 
     opening = _OPEN.match(text)
     if opening:

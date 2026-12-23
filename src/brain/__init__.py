@@ -6,7 +6,7 @@ import time
 
 from src.config import API_PROVIDERS, CLI_PROVIDERS, Config
 from src.errors import DeusError
-from tools import registry
+from tools import consent, registry
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,8 @@ def _ask(provider: str, config: Config, history: list[dict]) -> str:
         text = importlib.import_module(f"src.brain.{name}").reply(config, history, tools)
     if not text.strip():
         raise DeusError("לא התקבלה תשובה מהמודל.")
-    return text.strip()
+    # The approval question is asked in fixed words, whatever the AI wrote.
+    return consent.question() or text.strip()
 
 
 def think(config: Config, history: list[dict]) -> str:

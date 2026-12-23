@@ -14,6 +14,7 @@
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
 - **"היי דאוס":** אומרים את זה בלי לגעת במחשב, והוא מתעורר ומקשיב. אפשר לכבות בהגדרות.
 - **שליטה במחשב:** פותח וסוגר תוכנות, פותח אתרים, תיקיות וקבצים, ושולט בקול, במוזיקה ובנעילה.
+- **עכבר ומקלדת:** "תבחר לי שיר ותנגן", "תלחץ על הרשמה", "תגלול למטה", "תכתוב שלום". לפני מחיקה, תשלום, שליחה או הרצת פקודה הוא מחכה ל"כן" שלך.
 - **בלי מפתח API:** דאוס משתמש בבינה שכבר מותקנת במחשב: Claude Code, Antigravity (Gemini), Codex או Ollama. אם אחת לא זמינה, הוא עובר לבאה.
 - **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
@@ -43,7 +44,7 @@
 
 ## פרטיות
 
-כש"היי דאוס" פועל, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו "היי דאוס" נמחק מהזיכרון מיד. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח.
+כש"היי דאוס" פועל, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו "היי דאוס" נמחק מהזיכרון מיד. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח. את הכפתורים שעל המסך דאוס מחפש במחשב בלבד, ותוכן המסך לא נשלח. רק שם של כפתור שדורש אישור נכנס לשיחה.
 
 ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`.
 
@@ -96,6 +97,8 @@ Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo
 | `installer/` | Inno Setup script |
 
 The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Systran/faster-whisper-tiny.en), run only when a loudness check hears speech begin. Simple commands ("open Chrome") are matched in `src/shortcuts.py` and run without the AI. The actions in `tools/computer.py` are a fixed list: there is no command line, deletion, installation or shutdown, and uninstallers are filtered out of the program list.
+
+`tools/pointer.py` drives the real mouse and keyboard. It finds controls by name through UI Automation, and before clicking it checks that the control really is under the pointer. It stops when the user moves the mouse or another window becomes active, and it never types into password fields. Clicks on risky labels, Enter outside search fields, unusual shortcuts and typing into a terminal go through `tools/consent.py`: the code, not the AI, asks, and only a plain spoken or typed yes in the next message runs the action. The label list is a safety net, not a guarantee.
 
 To add a tool that changes something, pass `action=True`, so it never runs on its own. To add a tool, create a module in `tools/`. It is discovered automatically:
 
