@@ -67,7 +67,7 @@ class Api:
         self._config = config
         self._memory = memory
         self._bus = bus
-        self._agent = Agent(config, memory, bus.emit, self._on_wake, self._on_false_wake)
+        self._agent = Agent(config, memory, bus.emit, self._on_wake, self._on_nothing)
         self._window = None
         self._tray = None
         self._hidden = False
@@ -84,7 +84,8 @@ class Api:
         if self._hidden:
             self._show()
 
-    def _on_false_wake(self) -> None:
+    def _on_nothing(self) -> None:
+        # Woken by mistake, or for nothing: back to the tray, if he came from there.
         if self._came_for_wake:
             self.minimize()
 

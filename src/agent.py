@@ -30,7 +30,7 @@ PRESENT = "כן, אני כאן."
 class Agent:
     def __init__(self, config: Config, memory: Memory, emit: Callable[..., None],
                  on_wake: Callable[[], None] = lambda: None,
-                 on_false_wake: Callable[[], None] = lambda: None):
+                 on_nothing: Callable[[], None] = lambda: None):
         self.config = config
         self.memory = memory
         profile.bind(config, memory)
@@ -41,7 +41,7 @@ class Agent:
         self._turn = 0
         self._recorder: Recorder | None = None
         self._on_wake = on_wake
-        self._on_false_wake = on_false_wake
+        self._on_nothing = on_nothing
         self._wake: WakeListener | None = None
         self._woken = False
         self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
@@ -147,6 +147,8 @@ class Agent:
             wav = recorder.stop()
             if wav is None:
                 self._advance(turn, State.IDLE, ("notice", {"text": "לא שמעתי דבר."}))
+                if woken:
+                    self._on_nothing()
                 return
             self._set_state(State.THINKING)
         threading.Thread(target=self._run, args=(turn, None, wav, woken, sure), daemon=True).start()
@@ -177,7 +179,7 @@ class Agent:
                     # Somebody only mentioned him. The words are dropped here.
                     log.info("Not a call after all")
                     if self._advance(turn, State.IDLE):
-                        self._on_false_wake()
+                        self._on_nothing()
                     return
                 if woken and text:
                     text = strip_phrase(text)

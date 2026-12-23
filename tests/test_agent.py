@@ -100,7 +100,7 @@ def hear(agent, monkeypatch, text, sure):
 def test_a_mention_of_the_name_is_dropped(rig, monkeypatch):
     agent, memory, events = rig
     returned = []
-    agent._on_false_wake = lambda: returned.append(True)
+    agent._on_nothing = lambda: returned.append(True)
     monkeypatch.setattr(agent_module.brain, "think", lambda *_: pytest.fail("must not be sent"))
     hear(agent, monkeypatch, "דאוס היא סדרה מעולה", sure=False)
     assert returned and agent.state is State.IDLE and memory.recent() == []
