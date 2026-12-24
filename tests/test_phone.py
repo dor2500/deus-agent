@@ -25,6 +25,8 @@ CAMERA = {"name": "phone_camera", "description": "A picture.", "properties": {}}
 def link(config, tmp_path, monkeypatch):
     monkeypatch.setattr(phone.system_secrets, "encrypt", lambda text: text)
     monkeypatch.setattr(phone.system_secrets, "decrypt", lambda text: text)
+    # Looking up this computer's name makes a Mac ask for permission, and nobody answers there.
+    monkeypatch.setattr(phone, "addresses", lambda: ["192.168.1.5"])
     memory = Memory(tmp_path / "h.db")
     agent = Agent(config, memory, lambda *_a, **_k: None)
     config.update({"phone_link": True})

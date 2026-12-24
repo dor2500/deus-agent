@@ -15,6 +15,7 @@ import logging
 import queue
 import secrets
 import socket
+import socketserver
 import ssl
 import threading
 import time
@@ -117,6 +118,7 @@ class Store:
 
     def erase(self) -> None:
         with self._lock:
+            system_secrets.delete(system_secrets.decrypt(self._data["password"]))
             self._data = {"password": "", "phones": []}
             self._path.unlink(missing_ok=True)
             self._pem.unlink(missing_ok=True)
@@ -358,6 +360,11 @@ class _Server(ThreadingHTTPServer):
     daemon_threads = True
     # Otherwise a second program could share the port on Windows.
     allow_reuse_address = False
+
+    def server_bind(self):
+        # The usual one also looks up this computer's name on the network, which is slow and not needed.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def handle_error(self, request, client_address):
         """Something that is not a phone. It is not worth a line in the log."""

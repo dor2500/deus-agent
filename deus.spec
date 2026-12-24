@@ -43,6 +43,7 @@ else:
             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
             "NSMicrophoneUsageDescription": "דאוס מקשיב כדי לשמוע את הבקשות שלך ומתי קוראים לו.",
             "NSCameraUsageDescription": "דאוס מסתכל במצלמה רק כשביקשת, ורק אם הדלקת אותה בהגדרות.",
+            "NSLocalNetworkUsageDescription": "דאוס מתחבר לאפליקציה בטלפון שלך, רק אם הדלקת את זה בהגדרות.",
             "NSDesktopFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",
             "NSDocumentsFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",
             "NSDownloadsFolderUsageDescription": "דאוס מחפש כאן קבצים שביקשת לפתוח.",
