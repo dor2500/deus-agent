@@ -93,6 +93,8 @@ class Api:
 
     def _attach(self, window) -> None:
         self._window = window
+        # This runs beside the window's own thread, which may not have made it yet.
+        window.events.shown.wait()
         # pywebview sizes the window before removing its frame, which shrinks it, and does not
         # keep it clear of the taskbar. This also fits it to a small or scaled screen.
         self._place()
