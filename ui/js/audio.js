@@ -5,6 +5,8 @@ export class Speech {
     this.onChunk = onChunk;
     this.onFinished = onFinished;
     this.volume = 0.85;
+    this.level = 1;
+    this.paused = false;
     this.metallic = false;
     this.epoch = 0;
     this.queue = [];
@@ -14,7 +16,7 @@ export class Speech {
 
   open() {
     if (!this.context) {
-      const ctx = (this.context = new AudioContext());
+      const ctx = (this.context = new AudioContext({ sampleRate: 48000 }));
       this.input = ctx.createGain();
       const warmth = new BiquadFilterNode(ctx, { type: "lowshelf", frequency: 190, gain: 4 });
       // A very short feedback delay adds a faint metallic resonance.
@@ -31,17 +33,21 @@ export class Speech {
       this.spectrum = new Uint8Array(this.analyser.frequencyBinCount);
       this.setMetallic(this.metallic);
     }
-    if (this.context.state === "suspended") this.context.resume();
+    if (this.context.state === "suspended" && !this.paused) this.context.resume();
   }
 
   setVolume(value) {
     this.volume = value;
-    this.output?.gain.setTargetAtTime(this.ducked ? value * 0.25 : value, this.context.currentTime, 0.02);
+    this.output?.gain.setTargetAtTime(value * this.level, this.context.currentTime, 0.02);
   }
 
-  // Quieter while somebody may be talking to him.
-  duck(on) {
-    this.ducked = on;
+  // Quieter while somebody may be talking to him, and 0 pauses in the middle of the word.
+  duck(level) {
+    if (!this.context) return;
+    if (level) this.level = level;
+    this.paused = !level;
+    if (this.paused) this.context.suspend();
+    else this.context.resume();
     this.setVolume(this.volume);
   }
 
@@ -101,7 +107,7 @@ export class Speech {
 
   stop() {
     this.epoch += 1;
-    if (this.ducked) this.duck(false);
+    if (this.paused || this.level < 1) this.duck(1);
     this.queue = [];
     this.playing = false;
     try { this.source?.stop(); } catch { /* never started */ }

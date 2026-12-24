@@ -43,8 +43,11 @@ function setState(next) {
   hud.setState(next);
   clearTimeout(noticeTimer);
   if (next !== "speaking") { speech.stop(); ears.close(); }
-  // On a Mac the system changes the sound of everything else while it removes the echo.
-  else if (settings?.interrupt && settings.local_speech && !settings.mac && !preview) ears.open(turn, settings.microphone);
+  // Not yet on a Mac, where this was never tried.
+  else if (settings?.interrupt && settings.local_speech && !settings.mac && !preview) {
+    speech.open();
+    ears.open(turn, settings.microphone, speech.output);
+  }
   if (next === "idle") caption(idleHint(), true);
   else if (CAPTION[next]) caption(CAPTION[next], true);
 }
@@ -61,7 +64,7 @@ const handlers = {
   state: (event) => { turn = event.turn; setState(event.state); },
   mic_level: (event) => hud.setLevel(event.level),
   message: (event) => addMessage(event.role, event.text),
-  duck: ({ active }) => speech.duck(active),
+  duck: ({ level }) => { if (state === "speaking") speech.duck(level); },
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
   visible: ({ visible }) => hud.setVisible(visible),

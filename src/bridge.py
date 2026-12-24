@@ -250,8 +250,8 @@ class Api:
     def cancel(self) -> None:
         self._agent.cancel()
 
-    def hear(self, turn: int, data: str) -> None:
-        self._agent.hear(int(turn), str(data))
+    def hear(self, turn: int, blocks: list[str]) -> None:
+        self._agent.hear(int(turn), blocks)
 
     def speech_finished(self, turn: int) -> None:
         self._agent.speech_finished(turn)

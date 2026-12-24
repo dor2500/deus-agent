@@ -65,6 +65,12 @@ def called_by_name(text: str) -> bool:
     return bool(found) and not _ABOUT.search(re.sub(rf"\W*{_SPELLED}$", "", found[0]))
 
 
+def after_name(text: str) -> str:
+    """The words after DEUS's name, whatever came before it."""
+    found = re.search(rf"{_SPELLED}\b", text)
+    return strip_phrase(text[found.start():]) if found else text
+
+
 def strip_phrase(text: str) -> str:
     return _WRITTEN.sub("", text, count=1).strip()
 

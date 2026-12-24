@@ -50,7 +50,7 @@ class Agent:
         self._wake: WakeListener | None = None
         self._woken = False
         self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
-        self._interrupter = Interrupter(lambda active: emit("duck", active=active), self._interrupt)
+        self._interrupter = Interrupter(lambda level: emit("duck", level=level), self._interrupt)
         self._called = False  # Called without a request, so one is still expected.
 
     # -- Turn bookkeeping --------------------------------------------------
@@ -168,10 +168,11 @@ class Agent:
     def cancel(self) -> None:
         self._begin(State.IDLE)
 
-    def hear(self, turn: int, data: str) -> None:
+    def hear(self, turn: int, blocks: list[str]) -> None:
         """Microphone audio that arrived while DEUS speaks."""
         if self.state is State.SPEAKING and turn == self._turn:
-            self._interrupter.hear(turn, data)
+            for data in blocks:
+                self._interrupter.hear(turn, data)
 
     def _interrupt(self, turn: int, text: str) -> bool:
         with self._lock:
