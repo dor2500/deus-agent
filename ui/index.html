@@ -38,13 +38,13 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.9.0</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.10.0</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
     <button id="update" type="button" hidden></button>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.9.0</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.10.0</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -147,6 +147,16 @@
       </details>
       <details id="reminders"><summary></summary><ul></ul></details>
       <details id="routines"><summary></summary><ul></ul></details>
+      <details id="voiceprint">
+        <summary></summary>
+        <p>קוראים ארבעה משפטים, ודאוס לומד להבדיל בין הקול שלך לקולות אחרים. ההקלטות נמחקות מיד. טביעת הקול נשמרת מוצפנת במחשב הזה ולא נשלחת לשום מקום. מי שלוחץ על העין עדיין יכול לדבר איתו. זו הגנה מטעויות ולא מנעול: הקלטה של הקול שלך יכולה להטעות אותו.</p>
+        <label class="check"><input id="only-me" type="checkbox"> לענות רק לקול שלי</label>
+        <p id="voiceprint-said" aria-live="polite"></p>
+        <div>
+          <button type="button" id="learn-voice"></button>
+          <button type="button" id="forget-voice">מחיקת טביעת הקול</button>
+        </div>
+      </details>
       <details id="connections">
         <summary>חיבורים: יומן, מייל והבית</summary>
         <p>מה שדאוס קורא כאן נשלח לבינה שבחרת, רק כשביקשת. הפרטים נשמרים מוצפנים במחשב הזה.</p>

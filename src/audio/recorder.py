@@ -24,9 +24,12 @@ WAKE_PHRASE_SECONDS = 1.35
 
 
 def list_microphones() -> list[str]:
-    """Input device names. The first audio system, MME or Core Audio, resamples to any rate."""
+    """Input device names. The first audio system, MME or Core Audio, resamples to any rate.
+
+    MME cuts names at 31 characters, sometimes after a space, which the settings do not keep.
+    """
     try:
-        return [d["name"] for d in sd.query_devices(kind=None)
+        return [d["name"].strip() for d in sd.query_devices(kind=None)
                 if d["hostapi"] == 0 and d["max_input_channels"] > 0]
     except sd.PortAudioError:
         return []
@@ -35,7 +38,7 @@ def list_microphones() -> list[str]:
 def _find_device(name: str) -> int | None:
     if name:
         for index, device in enumerate(sd.query_devices()):
-            if device["name"] == name and device["hostapi"] == 0 and device["max_input_channels"]:
+            if device["name"].strip() == name.strip() and device["hostapi"] == 0 and device["max_input_channels"]:
                 return index
         log.warning("Saved microphone is missing, using the system default")
     return None

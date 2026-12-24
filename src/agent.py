@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 from src import brain, shortcuts
-from src.audio import local_whisper, stt, tts
+from src.audio import local_whisper, speaker, stt, tts
 from src.audio.draft import Draft
 from src.audio.interrupt import Interrupter
 from src.audio.recorder import Recorder
@@ -31,6 +31,8 @@ CONTEXT_MESSAGES = 24
 _GO_ON = ("אישרתי, והפעולה ששאלת עליה כבר בוצעה. אל תחזור עליה. "
           "המשך עכשיו בשלבים שנשארו בבקשה הקודמת שלי, ואם לא נשאר דבר, אמור זאת בקצרה.")
 PRESENT = "כן, אני כאן."
+STRANGER = "לא זיהיתי את הקול שלך. אפשר ללחוץ על העין ולדבר, או ללמד אותי אותו שוב בהגדרות."
+DOUBT = "לא זיהיתי בוודאות את הקול שלך. אמור במשפט מלא: כן, תעשה את זה. אפשר גם לכתוב כן."
 
 
 class Agent:
@@ -58,6 +60,9 @@ class Agent:
         self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
         self._interrupter = Interrupter(lambda level: emit("duck", level=level), self._interrupt)
         self._called = False  # Called without a request, so one is still expected.
+        self._guarded = False  # Whether this recording must be in the user's own voice.
+        self._doubted = False  # Whether the last approval came in a voice that was not recognized.
+        self._takes: list = []  # Sentences heard so far while learning the user's voice.
         self._unsaved: list[dict] = []  # The conversation of private mode. It is never written down.
 
     # -- Turn bookkeeping --------------------------------------------------
@@ -138,7 +143,8 @@ class Agent:
 
     # -- Commands from the UI ----------------------------------------------
 
-    def listen(self, auto_stop: bool, take_lead: Callable[[], list] | None = None) -> None:
+    def listen(self, auto_stop: bool, take_lead: Callable[[], list] | None = None, guarded: bool = False) -> None:
+        """guarded marks a recording that no one started by hand, so it may be anybody."""
         with self._lock:
             if self.config["muted"]:
                 turn = self._begin(State.IDLE)
@@ -148,6 +154,7 @@ class Agent:
             try:
                 stt.check(self.config)
                 self._woken = take_lead is not None
+                self._guarded = guarded or self._woken
                 # An online service would charge for a draft that is then dropped.
                 draft = self._draft = Draft(lambda wav: stt.transcribe(self.config, wav)) if stt.is_local(self.config) else None
                 self.get_ready()
@@ -177,7 +184,7 @@ class Agent:
                 return
             turn = self._turn
             recorder, self._recorder = self._recorder, None
-            woken, sure = self._woken, self._sure
+            woken, sure, guarded = self._woken, self._sure, self._guarded
             wav = recorder.stop()
             draft, speech = self._draft, recorder.speech
             if wav is None:
@@ -187,7 +194,7 @@ class Agent:
                 return
             self._set_state(State.THINKING)
         threading.Thread(target=self._run, args=(turn, None, wav, woken, sure),
-                         kwargs={"draft": lambda: draft.text(speech) if draft else None}, daemon=True).start()
+                         kwargs={"guarded": guarded, "draft": lambda: draft.text(speech) if draft else None}, daemon=True).start()
 
     def ask(self, text: str) -> None:
         text = text.strip()[:8000]
@@ -204,7 +211,10 @@ class Agent:
             for data in blocks:
                 self._interrupter.hear(turn, data)
 
-    def _interrupt(self, turn: int, text: str) -> bool:
+    def _interrupt(self, turn: int, text: str, wav: bytes) -> bool:
+        # Anybody may silence him, but a request has to come from the user.
+        if text and not speaker.is_user(self.config, wav, strict=consent.question() is not None):
+            return False
         with self._lock:
             if self.state is not State.SPEAKING or turn != self._turn:
                 return False
@@ -220,16 +230,19 @@ class Agent:
         if self.state is State.SPEAKING:
             called, self._called = self._called, False
             if self._advance(turn, State.IDLE) and (called or consent.question()) and not self.config["muted"]:
-                self.listen(True)  # Hear the request, or the yes or no, without a wake phrase.
+                self.listen(True, guarded=True)  # Hear the request, or the yes or no, without a wake phrase.
 
     # -- Worker ------------------------------------------------------------
 
     def _run(self, turn: int, text: str | None, wav: bytes | None, woken: bool = False,
-             sure: bool = True, spoken: bool = False, draft: Callable[[], str | None] = lambda: None) -> None:
+             sure: bool = True, spoken: bool = False, guarded: bool = False,
+             draft: Callable[[], str | None] = lambda: None) -> None:
         voice = None
         began = time.monotonic()
         try:
             if text is None:
+                if self._is_stranger(turn, wav, woken, guarded):
+                    return
                 text = draft()
                 if text is None:
                     text = stt.transcribe(self.config, wav)
@@ -275,6 +288,71 @@ class Agent:
         finally:
             if voice:
                 voice.close()
+
+    def _is_stranger(self, turn: int, wav: bytes, woken: bool, guarded: bool) -> bool:
+        """Turn away a voice that is not the user's, where that matters, before writing its words down."""
+        asked = consent.question() is not None
+        if not (guarded or asked) or speaker.is_user(self.config, wav, strict=asked):
+            self._doubted = False
+            return False
+        # An approval keeps waiting. It is asked for once more, and not forever, as the voice may be a television.
+        self._doubted = asked and not self._doubted
+        if self._doubted:
+            self._speak(turn, DOUBT)
+        elif self._advance(turn, State.IDLE, ("notice", {"text": STRANGER})) and woken:
+            self._on_nothing()
+        return True
+
+    # -- Learning the user's voice -------------------------------------------
+
+    def learn_voice(self, start_over: bool) -> None:
+        """Record the sentences one after another. Goes on from the last good one unless told otherwise."""
+        with self._lock:
+            if start_over:
+                self._takes = []
+            if self.config["muted"]:
+                self._emit("voiceprint", error="המיקרופון מושתק. הדלק אותו ונסה שוב.")
+                return
+            self._record_sentence(self._begin(State.LISTENING))
+
+    def _record_sentence(self, turn: int) -> None:
+        try:
+            self._recorder = Recorder(
+                self.config["microphone"],
+                on_level=lambda level: self._emit("mic_level", level=round(level, 3)),
+                on_end=lambda: self._learn_sentence(turn))
+            self._recorder.auto_stop = True
+        except DeusError as exc:
+            self._stop_learning(turn, str(exc))
+            return
+        self._emit("voiceprint", step=len(self._takes) + 1, of=len(speaker.SENTENCES),
+                   sentence=speaker.SENTENCES[len(self._takes)])
+
+    def _stop_learning(self, turn: int, error: str) -> None:
+        self._advance(turn, State.IDLE, ("voiceprint", {"error": error}))
+
+    def _learn_sentence(self, turn: int) -> None:
+        with self._lock:
+            if turn != self._turn or not self._recorder:
+                return
+            recorder, self._recorder = self._recorder, None
+            wav = recorder.stop()
+            try:
+                take, frames = speaker.embed(wav) if wav else (None, 0)
+                error = speaker.problem(self._takes, take, frames) if wav else "לא שמעתי דבר. בדוק את המיקרופון ונסה שוב."
+            except Exception:
+                log.exception("Could not learn the voice")
+                error = "לא הצלחתי ללמוד את הקול. נסה שוב."
+            if error:
+                self._stop_learning(turn, error)
+                return
+            self._takes.append(take)
+            if len(self._takes) < len(speaker.SENTENCES):
+                self._record_sentence(turn)
+                return
+            speaker.save(self.config, self._takes)
+            self._takes = []
+            self._advance(turn, State.IDLE, ("voiceprint", {"done": True}))
 
     def _approval(self, text: str, spoken: bool, history: list[dict]) -> str | None:
         """Handle a yes or a no, and carry on with a task that was waiting for it."""

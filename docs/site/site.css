@@ -169,7 +169,7 @@ pre code { overflow-wrap: normal; }
 .path p { color: var(--muted); }
 
 @media (max-width: 860px) {
-  .hero { --size: min(100vw - 40px, 62vh); grid-template-columns: minmax(0, 1fr); padding: 88px 20px 0; }
+  .hero { --size: min(100vw - 40px, 62vh); grid-template-columns: minmax(0, 1fr); padding: 116px 20px 0; }
   .copy, .states { min-height: 0; }
   .states { padding-top: 12px; }
   .view { grid-column: 1; grid-row: auto; position: relative; top: 0; justify-self: center; margin-top: 12px; }
@@ -180,7 +180,7 @@ pre code { overflow-wrap: normal; }
   .privacy { padding-block: 72px; }
   .about { grid-template-columns: minmax(0, 1fr); }
   .top nav { gap: 4px 20px; }
-  .doc { grid-template-columns: minmax(0, 1fr); padding-top: 96px; }
+  .doc { grid-template-columns: minmax(0, 1fr); padding-top: 124px; }
   .doc-head { margin-bottom: 28px; }
   .toc { position: static; margin-bottom: 48px; }
   .toc ul { display: flex; flex-wrap: wrap; gap: 0 20px; }

@@ -24,8 +24,10 @@
     "anthropic": "",
     "calendar": "",
     "mail": "",
-    "home": ""
+    "home": "",
+    "voice": ""
   },
+  "only_me": false,
   "mail_address": "",
   "mail_server": "",
   "home_id": "",

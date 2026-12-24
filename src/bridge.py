@@ -11,12 +11,14 @@ import queue
 import socket
 import threading
 
+import requests
+
 from native import MAC, voice
 from native import tray
 from native import window as window_system
 from src import brain, privacy, terms, updates
 from src.agent import Agent
-from src.audio import local_voice, local_whisper, models, stt
+from src.audio import local_voice, local_whisper, models, speaker, stt
 from src.audio.recorder import list_microphones
 from src.clock import Clock
 from src.config import Config
@@ -79,6 +81,8 @@ class Api:
         camera.is_on = lambda: config["camera"]
         camera._take = self._take_picture
         self._updating = threading.Lock()
+        self._learning = threading.Lock()
+        self._wants_voice = False  # Whether the page still waits to teach the voice.
         self._started = False
 
     def _on_wake(self) -> None:
@@ -152,6 +156,7 @@ class Api:
         threading.Thread(target=self._watch_network, daemon=True).start()
         stt.preload(self._config)
         local_voice.preload()
+        speaker.preload(self._config)
         self._agent.update_wake_listener()
         self._clock.start()
         threading.Thread(target=computer.apps, daemon=True).start()
@@ -185,6 +190,34 @@ class Api:
         stt.preload(self._config)
         local_voice.preload()
         self._agent.update_wake_listener()
+
+    def learn_voice(self, start_over: bool) -> None:
+        """Teach DEUS the user's voice. The first time, this also downloads the small model for it."""
+        self._wants_voice = True
+        threading.Thread(target=self._learn_voice, args=(bool(start_over),), daemon=True).start()
+
+    def stop_learning(self) -> None:
+        self._wants_voice = False
+        self._agent.cancel()
+
+    def _learn_voice(self, start_over: bool) -> None:
+        if not self._learning.acquire(blocking=False):
+            return
+        try:
+            if not speaker.installed():
+                self._agent.cancel()
+                self._bus.emit("voiceprint", percent=0)
+                speaker.download(lambda have: self._bus.emit("voiceprint", percent=have * 100 // speaker.SIZE))
+            if self._wants_voice:
+                self._agent.learn_voice(start_over)
+        except DeusError as exc:
+            log.warning("Voice recognition download failed: %s", exc.detail or exc)
+            self._bus.emit("voiceprint", error=str(exc))
+        except (requests.RequestException, OSError) as exc:
+            log.warning("Voice recognition download failed: %r", exc)
+            self._bus.emit("voiceprint", error="ההורדה נקטעה. נסה שוב, והיא תמשיך מאותה נקודה.")
+        finally:
+            self._learning.release()
 
     # -- Updates -----------------------------------------------------------
 

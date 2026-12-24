@@ -32,6 +32,7 @@
 - **זיהוי דיבור במחשב:** ההקלטה מתומללת אצלך עם מודל Whisper עברי ולא נשלחת לשום מקום.
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
 - **מכיר אותך:** דאוס פונה אליך בשם וזוכר עליך דברים שסיפרת לו. בהגדרות רואים מה הוא זוכר ומוחקים כל פרט. גם היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
+- **עונה רק לך:** קוראים ארבעה משפטים בהגדרות, ודאוס לומד להבדיל בין הקול שלך לקולות אחרים. טביעת הקול נשמרת מוצפנת במחשב. זו הגנה מטעויות, ולא מנעול.
 - **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows או ב-Keychain של Mac, ונפתחים רק בחשבון שלך.
 
 | מאזין | חושב |
@@ -55,11 +56,24 @@
 
 אם דאוס לא שומע, בחר מיקרופון אחר בהגדרות.
 
+## איך הוא נבנה
+
+דאוס נבנה בשיחה עם Claude Code: יוצר הפרויקט החליט מה הוא יעשה, ניסה אותו ואישר את הפרסומים, ו-Claude כתב את הקוד, הבדיקות והאתר. בכל גרסה התהליך היה זהה:
+
+1. בקשה אחת הופכת לשינוי קטן, עם בדיקה אוטומטית.
+2. מה שתלוי בקול או במהירות נמדד לפני שמחליטים, ולא מנוחש.
+3. בונים את הקובץ, מפעילים אותו ומדברים איתו בקול ממוחשב.
+4. אחרי אישור, GitHub בונה ובודק ב-Windows וב-Mac, ורק אם שניהם עוברים הגרסה יוצאת.
+
+[הסיפור המלא: הגרסאות, ההחלטות, מה השתבש ומה עוד לא נבדק](https://dor2500.github.io/deus-agent/build.html)
+
 ## פרטיות
 
 כשההתעוררות פועלת, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו נשמע כמו פנייה לדאוס נמחק מהזיכרון מיד. כשנשמע רק השם, המשפט מתומלל כדי לוודא שפנו אליו, ונמחק אם לא. מי שבחר בזיהוי דיבור מקוון שולח גם אותו לשירות שבחר. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח. כשמבקשים מדאוס להסתכל על המסך, או כשהבקשה דורשת זאת, צילום של אותו מסך נשלח לבינה שעונה. דאוס לא שומר אותו, וכיתוב "מסתכל על המסך" מופיע בזמן הצילום. כדאי לסגור קודם סיסמאות ומידע פרטי. גם תמונה מהמצלמה נשלחת לבינה שעונה ולא נשמרת. המצלמה נפתחת לכמה שניות בלבד, ומה שהיא רואה מופיע על המסך. לחיצה על כפתורים לפי שמם נעשית במחשב בלבד, ורק שם של כפתור שדורש אישור נכנס לשיחה. כשדאוס מדבר, המיקרופון פתוח כדי שאפשר יהיה לעצור אותו, וגם ההאזנה הזאת כולה במחשב. שם העיר ששאלת על מזג האוויר שלה נשלח ל-Open-Meteo. אירועים, מיילים ומצב מכשירי הבית נקראים רק אם חיברת אותם וביקשת, ונשלחים לבינה שעונה. כמה פעמים ביום דאוס בודק מול GitHub אם יש גרסה חדשה.
 
 **מסך פרטיות (כפתור המגן):** רואים לאן הולך כל סוג מידע לפי ההגדרות שלך. משם מפעילים מצב פרטי או "הכול במחשב", קובעים מחיקה אוטומטית של שיחות ישנות, ומוחקים בלחיצה את כל מה שדאוס שמר. כפתור המיקרופון שלידו משתיק את ההאזנה.
+
+אם לימדת את דאוס את הקול שלך, טביעת הקול נשמרת מוצפנת במחשב, לא נשלחת לשום מקום ונמחקת מההגדרות.
 
 ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`, וב-Mac ב-`~/Library/Application Support/DEUS`.
 
@@ -126,6 +140,8 @@ The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Sys
 
 Three things keep the wait short. `src/audio/draft.py` transcribes at the first short silence, so the text is ready when the recording ends. `src/brain/claude_session.py` starts Claude Code while the user is still talking and keeps it open for the rounds of one request. `_Voice` in `src/agent.py` speaks the first sentences while the rest is being written; an answer that may be an action request is never spoken early.
 
+`src/audio/speaker.py` recognises the user's voice with a WeSpeaker ResNet34 network. Four sentences make a voiceprint of 256 numbers, encrypted like the API keys. A recording that nobody started by hand is compared with it before it is transcribed; approvals need a closer match, and a missing model refuses them. Measured only with synthetic Hebrew voices so far. It prevents mistakes and is not a lock: a similar voice or a recording can pass.
+
 `src/clock.py` speaks reminders. A routine (`tools/routines.py`) may contain only a short list of harmless actions, and is matched by its exact phrase, without the AI. `tools/agenda.py` reads an iCal address, `tools/mailbox.py` opens the inbox read-only, and `tools/home.py` uses the Tuya cloud. What they return was written by other people, so it counts as outside content, like text on the screen.
 
 To add a tool that changes something, pass `action=True`, so it never runs on its own; add `reads=True` if its result is the answer, and `ready=` if it works only after the user connected something. To add a tool, create a module in `tools/`. It is discovered automatically:
@@ -142,11 +158,16 @@ To work on the interface in a browser, run `venv\Scripts\python scripts\preview_
 
 The project website lives in `docs/` and is published at https://dor2500.github.io/deus-agent/ from branch `main`, folder `/docs`. It reuses `eye.js`, `liquid.js` and `audio.js`; after changing them in `ui/js/`, copy them to `docs/site/`.
 
+## How it was built
+
+DEUS was built in conversation with Claude Code: the project's owner chose the features, tried it and approved the releases, and Claude wrote the code, the tests and the site. The [build story](https://dor2500.github.io/deus-agent/build.html) (Hebrew) covers the versions, the decisions, what went wrong and what is still untested.
+
 ## Third-party licences
 
 - The bundled Assistant font: [SIL Open Font License](assets/fonts/OFL.txt).
 - [BlueTTS](https://pypi.org/project/blue-onnx/) and the BlueV3 models: MIT. The audio decoder derives from Supertonic 3 by Supertone Inc. and is under [BigScience OpenRAIL-M](https://huggingface.co/notmax123/BlueV3-onnx/blob/main/LICENSES.md), whose use restrictions also apply to the voice in DEUS.
 - The voices are style tokens computed from [LibriTTS-R](https://www.openslr.org/141/) speakers 708 (david), 8088 (adam), 7228 (michael) and 1088 (noa): CC BY 4.0, Y. Koizumi et al., 2023. The DEUS voice is a changed version: a blend of david and michael with effects.
+- [WeSpeaker ResNet34-LM](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), trained on VoxCeleb: CC BY 4.0, used unchanged. Downloaded only when the user teaches DEUS their voice.
 - [RenikudPlus](https://huggingface.co/notmax123/RenikudPlus) Hebrew pronunciation: Apache-2.0. polyg2p English pronunciation: Apache-2.0, with data from the CMU Pronouncing Dictionary. Its notices are downloaded with the models.
 
 ## תנאי שימוש ופרטיות | Terms and Privacy

@@ -42,7 +42,7 @@ def test_speech_is_noticed_and_checked_once(monkeypatch, rough, levels, checked)
 def test_full_model_decides(monkeypatch, text, levels):
     noticed, asked = [], []
     monkeypatch.setattr(interrupt.local_whisper, "transcribe", lambda _wav: text)
-    ears = interrupt.Interrupter(noticed.append, lambda *call: asked.append(call) or True)
+    ears = interrupt.Interrupter(noticed.append, lambda turn, wanted, _wav: asked.append((turn, wanted)) or True)
     ears._calls.put((3, np.zeros(BLOCK, np.int16)))
     deadline = time.time() + 3
     while not (noticed or asked) and time.time() < deadline:
@@ -53,8 +53,8 @@ def test_full_model_decides(monkeypatch, text, levels):
 def test_stops_only_the_answer_that_was_playing(config, tmp_path, monkeypatch):
     agent = Agent(config, Memory(tmp_path / "h.db"), lambda *_a, **_k: None)
     turn = agent._begin(State.SPEAKING)
-    assert not agent._interrupt(turn - 1, "") and agent.state is State.SPEAKING
-    assert agent._interrupt(turn, "") and agent.state is State.IDLE
+    assert not agent._interrupt(turn - 1, "", b"") and agent.state is State.SPEAKING
+    assert agent._interrupt(turn, "", b"") and agent.state is State.IDLE
     fed = []
     monkeypatch.setattr(agent._interrupter, "hear", lambda *a: fed.append(a))
     agent.hear(turn, [base64.b64encode(b"00").decode()])

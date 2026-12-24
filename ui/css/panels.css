@@ -65,6 +65,15 @@ h2 { font-size: 18px; font-weight: 600; }
 #settings details li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--line); color: var(--ink); }
 #settings details li button { color: var(--muted); }
 #settings details li button:hover { color: var(--ink); }
+#voiceprint p { margin: 8px 0; }
+#voiceprint .check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+#voiceprint .check[hidden] { display: none; }
+#voiceprint .check input { accent-color: var(--accent); }
+#voiceprint-said:empty { display: none; }
+#voiceprint-said.sentence { font-size: 20px; line-height: 1.45; color: var(--ink); }
+#voiceprint-said small { display: block; font-size: 14px; color: var(--accent); }
+#voiceprint div { display: flex; gap: 10px; margin: 10px 0 4px; }
+#voiceprint button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
 #connections p { margin: 8px 0; }
 #connections fieldset { border: 0; border-top: 1px solid var(--line); padding: 10px 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
 #connections label { display: grid; gap: 5px; align-content: start; }

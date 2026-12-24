@@ -4,6 +4,7 @@ import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
 import { setupUpdates } from "./updates.js";
 import { setupPrivacy, showPrivacy } from "./privacy.js";
+import { setupVoiceprint } from "./voiceprint.js";
 import { askTerms, setupTerms } from "./terms.js";
 import { takePicture } from "./camera.js";
 import { Ears } from "./ears.js";
@@ -83,6 +84,7 @@ const handlers = {
     const { data = "", problem = "" } = await takePicture($("camera"));
     api.camera_picture(id, data, problem);
   },
+  voiceprint: (event) => showVoiceprint(event),
   update: (event) => showUpdate(event),
   notice: (event) => {
     caption(event.text);
@@ -244,6 +246,7 @@ for (const name of ["dragover", "drop"]) addEventListener(name, (event) => event
 caption(HINT, true);
 api = await connected;
 const showSpeechModel = setupSettings(api, () => settings, applySettings);
+const showVoiceprint = setupVoiceprint(api, () => settings, applySettings);
 const showUpdate = setupUpdates(api);
 setupTerms();
 setupPrivacy(api, () => settings, applySettings);

@@ -53,7 +53,7 @@ def request(text: str, speaking: str) -> str | None:
 
 
 class Interrupter:
-    def __init__(self, on_speech: Callable[[float], None], on_request: Callable[[int, str], bool]):
+    def __init__(self, on_speech: Callable[[float], None], on_request: Callable[[int, str, bytes], bool]):
         """on_speech gets the volume to speak at. on_request returns whether DEUS stopped."""
         self._on_speech = on_speech
         self._on_request = on_request
@@ -143,13 +143,14 @@ class Interrupter:
         """Confirm with the full model, which takes seconds, while the listening goes on."""
         while True:
             turn, samples = self._calls.get()
+            wav = _wav(samples)
             try:
-                wanted = request(local_whisper.transcribe(_wav(samples)), self.speaking)
+                wanted = request(local_whisper.transcribe(wav), self.speaking)
             except Exception:
                 log.exception("Could not check what was said")
                 wanted = None
             self._paused = -1
-            if wanted is None or not self._on_request(turn, wanted):
+            if wanted is None or not self._on_request(turn, wanted, wav):
                 self._on_speech(NORMAL)
 
 

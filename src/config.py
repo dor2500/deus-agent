@@ -40,8 +40,10 @@ DEFAULTS = {
         "openai": "https://api.openai.com/v1",
         "ollama": "http://localhost:11434/v1",
     },
-    # The last three belong to the connections: a private calendar address, and the mail and Tuya passwords.
-    "api_keys": {"gemini": "", "openai": "", "anthropic": "", "calendar": "", "mail": "", "home": ""},
+    # Calendar, mail and home belong to the connections: a private calendar address, and the mail and
+    # Tuya passwords. The voice is the user's voiceprint (see audio/speaker.py).
+    "api_keys": {"gemini": "", "openai": "", "anthropic": "", "calendar": "", "mail": "", "home": "", "voice": ""},
+    "only_me": False,  # Answer only to that voice.
     "mail_address": "",
     "mail_server": "",
     "home_id": "",
@@ -144,7 +146,11 @@ class Config:
 
     def update(self, changes: dict) -> None:
         with self._lock:
+            before = self._data["api_keys"]
             self._data = _merge(self._data, changes)
+            for name, value in before.items():
+                if value != self._data["api_keys"][name]:
+                    secrets.delete(value)
             self._save()
 
     def reset(self) -> None:

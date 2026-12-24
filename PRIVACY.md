@@ -16,6 +16,8 @@ dor2500 לא מפעיל שרת שאוסף מידע דרך הפרויקט, ולא
 
 נשמר במכשיר שלך: הגדרות, מפתחות, זיכרונות והיסטוריית שיחה.
 
+אם בחרת ללמד את דאוס את הקול שלך, נשמרת במכשיר גם טביעת קול: מספרים שמתארים את הקול, מוצפנים. ההקלטות שמהן נוצרה לא נשמרות, וטביעת הקול לא נשלחת לשום מקום. מוחקים אותה בהגדרות.
+
 ### שירותים חיצוניים
 
 הפרויקט עשוי לפנות לשירותים האלה, לפי התכונות שבהן משתמשים. חלה עליהם מדיניות הפרטיות שלהם.
@@ -24,7 +26,7 @@ dor2500 לא מפעיל שרת שאוסף מידע דרך הפרויקט, ולא
 - **זיהוי דיבור מקוון**: מקבל את ההקלטות, רק אם בחרת בו. אחרת התמלול נעשה במחשב.
 - **שירות הדיבור של Microsoft**: מקבל את טקסט התשובות אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל.
 - **Open-Meteo**: מקבל את שם העיר ששאלת על מזג האוויר שלה.
-- **Hugging Face**: הורדת מודלי הדיבור והקול; רואה את כתובת ה-IP שלך.
+- **Hugging Face**: הורדת מודלי הדיבור, הקול וזיהוי הקול; רואה את כתובת ה-IP שלך.
 - **Tuya Cloud**: מקבל את פרטי הגישה והפקודות למכשירים שלך.
 - **שירותי יומן ומייל שחיברת**: נקראים רק אם חיברת אותם בעצמך.
 - **GitHub**: הורדות והתקנה, ובדיקת עדכונים כמה פעמים ביום; GitHub רואה את כתובת ה-IP שלך.
@@ -67,6 +69,8 @@ dor2500 runs no server that collects data through this project, and does not sel
 
 Kept on your own device: settings, keys, memories and conversation history.
 
+If you choose to teach DEUS your voice, a voiceprint is also kept on the device: numbers that describe the voice, encrypted. The recordings it was made from are not saved, and the voiceprint is never sent anywhere. Delete it in the settings.
+
 ### External services
 
 The project may contact these services, depending on the features you use. Their own privacy policies apply.
@@ -75,7 +79,7 @@ The project may contact these services, depending on the features you use. Their
 - **Online speech recognition**: receives your recordings, only if you choose it. Otherwise transcription runs on the computer.
 - **Microsoft speech service**: receives the text of the answers if you choose an online voice, or when the local voice is not downloaded yet or fails.
 - **Open-Meteo**: receives the name of the city whose weather you ask about.
-- **Hugging Face**: downloads of the speech and voice models; sees your IP address.
+- **Hugging Face**: downloads of the speech, voice and voice recognition models; sees your IP address.
 - **Tuya Cloud**: receives your access credentials and device commands.
 - **Calendar and mail accounts you connect**: read only if you connect them yourself.
 - **GitHub**: downloads and installation, and update checks a few times a day; GitHub sees your IP address.

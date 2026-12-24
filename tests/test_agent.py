@@ -116,11 +116,11 @@ def test_a_mention_of_the_name_is_dropped(rig, monkeypatch):
 def test_calling_without_a_request_gets_an_answer_and_an_open_ear(rig, monkeypatch):
     agent, _, events = rig
     listened = []
-    monkeypatch.setattr(agent, "listen", listened.append)
+    monkeypatch.setattr(agent, "listen", lambda auto_stop, guarded: listened.append((auto_stop, guarded)))
     hear(agent, monkeypatch, "שלום דאוס", sure=False)
     assert events[-1][1]["text"] == agent_module.PRESENT
     agent.speech_finished(events[-1][1]["turn"])
-    assert listened == [True]
+    assert listened == [(True, True)]
 
 
 def test_request_after_the_name_is_answered(rig, monkeypatch):

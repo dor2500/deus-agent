@@ -3,13 +3,13 @@
 
 const mockSettings = {
   provider: "auto", stt_provider: "auto", speaker: "deus", volume: 0.85,
-  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, private: false, muted: false, local_only: false, keep_days: 0, fullscreen: false, ready: true,
+  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, private: false, muted: false, local_only: false, only_me: false, keep_days: 0, fullscreen: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   terms_accepted: !new URLSearchParams(location.search).has("terms"), local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
   base_urls: { openai: "https://api.openai.com/v1", ollama: "http://localhost:11434/v1" },
   mail_address: "", mail_server: "", home_id: "",
-  has_key: { gemini: true, openai: false, anthropic: false, calendar: true, mail: false, home: false },
+  has_key: { gemini: true, openai: false, anthropic: false, calendar: true, mail: false, home: false, voice: false },
 };
 
 const mock = {

@@ -64,7 +64,8 @@ def report(config: Config, memory: Memory) -> dict:
         ("הודעות בשיחה", memory.count()),
         ("דברים שדאוס זוכר עליך", len(memory.facts())),
         ("תזכורות ושגרות", len(memory.reminders()) + len(memory.routines())),
-        ("מפתחות וסיסמאות, מוצפנים", sum(map(bool, config["api_keys"].values()))),
+        ("מפתחות וסיסמאות, מוצפנים", sum(bool(value) for name, value in config["api_keys"].items() if name != "voice")),
+        ("טביעת הקול שלך, מוצפנת", int(bool(config["api_keys"]["voice"]))),
     ]
     return {
         "flows": [{"what": what, "where": where, "outside": outside} for what, where, outside in flows],
