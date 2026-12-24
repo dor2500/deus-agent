@@ -146,3 +146,7 @@ The project website lives in `docs/` and is published at https://dor2500.github.
 - [BlueTTS](https://pypi.org/project/blue-onnx/) and the BlueV3 models: MIT. The audio decoder derives from Supertonic 3 by Supertone Inc. and is under [BigScience OpenRAIL-M](https://huggingface.co/notmax123/BlueV3-onnx/blob/main/LICENSES.md), whose use restrictions also apply to the voice in DEUS.
 - The voices are style tokens computed from [LibriTTS-R](https://www.openslr.org/141/) speakers 708 (david), 8088 (adam), 7228 (michael) and 1088 (noa): CC BY 4.0, Y. Koizumi et al., 2023. The DEUS voice is a changed version: a blend of david and michael with effects.
 - [RenikudPlus](https://huggingface.co/notmax123/RenikudPlus) Hebrew pronunciation: Apache-2.0. polyg2p English pronunciation: Apache-2.0, with data from the CMU Pronouncing Dictionary. Its notices are downloaded with the models.
+
+## תנאי שימוש ופרטיות | Terms and Privacy
+
+[תנאי שימוש | Terms of Use](TERMS.md) · [מדיניות פרטיות | Privacy Policy](PRIVACY.md)
