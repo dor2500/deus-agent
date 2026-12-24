@@ -3,7 +3,7 @@
 
 const mockSettings = {
   provider: "auto", stt_provider: "auto", speaker: "deus", volume: 0.85,
-  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, private: false, muted: false, local_only: false, only_me: false, keep_days: 0, fullscreen: false, ready: true,
+  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, phone_link: false, phones: [], private: false, muted: false, local_only: false, only_me: false, keep_days: 0, fullscreen: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   terms_accepted: !new URLSearchParams(location.search).has("terms"), local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
@@ -29,6 +29,8 @@ const mock = {
     folder: "C:\\Users\\user\\AppData\\Local\\DEUS",
   }),
   get_settings: async () => mockSettings,
+  switch_phone: async (on) => ({ error: "", settings: Object.assign(mockSettings, { phone_link: on }) }),
+  pair_phone: async () => ({ code: "deus1|10.0.0.5|47815|abc|def", rows: Array.from({ length: 33 }, (_, y) => Array.from({ length: 33 }, (_, x) => ((x * y + x) % 3 ? "0" : "1")).join("")) }),
   check_connection: async () => ({ text: "היומן מחובר. אירועים בשבוע הקרוב: 4." }),
   check_update: async () => ({ version: "9.9" }),
 };

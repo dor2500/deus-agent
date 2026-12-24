@@ -63,6 +63,7 @@ DEFAULTS = {
     "private": False,
     "muted": False,
     "local_only": False,
+    "phone_link": False,  # Whether the app on the user's phone may connect.
     "keep_days": 0,  # Zero keeps the conversation until it is deleted.
     # The date of the terms the user agreed to.
     "terms": "",

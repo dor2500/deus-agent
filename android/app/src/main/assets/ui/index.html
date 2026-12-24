@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DEUS</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/eye.css">
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body data-state="idle">
+  <main class="stage">
+    <div class="glow" aria-hidden="true"></div>
+    <img class="eye" src="/assets/deus_eye_hd.webp" alt="" draggable="false">
+    <div class="alert-tint" aria-hidden="true"></div>
+    <canvas id="rings" aria-hidden="true"></canvas>
+    <button id="eye" type="button" aria-label="דבר עם דאוס"></button>
+  </main>
+
+  <section class="hud top">
+    <p><i class="dot"></i>דאוס: <b id="status">פעיל</b></p>
+    <button id="computer" type="button"></button>
+  </section>
+
+  <video id="camera" muted playsinline hidden aria-label="מה שהמצלמה רואה עכשיו"></video>
+  <p id="caption" aria-live="polite"></p>
+  <button id="connect" type="button" class="primary" hidden>חיבור למחשב</button>
+
+  <nav class="bottom">
+    <button id="open-history" type="button">
+      <svg viewBox="0 0 16 16"><path d="M2.5 3h11v7.5H8L5 13.2v-2.7H2.5z"/></svg><span>שיחה</span>
+    </button>
+    <button id="mute" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16"><rect x="6" y="1.8" width="4" height="7.4" rx="2"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.8v2.4"/><path class="slash" d="m2.4 2.4 11.2 11.2"/></svg><span>מיקרופון</span>
+    </button>
+    <button id="open-privacy" type="button">
+      <svg viewBox="0 0 16 16"><path d="M8 1.8 13 3.6v4c0 3.2-2 5.4-5 6.6-3-1.2-5-3.4-5-6.6v-4z"/></svg><span>פרטיות</span>
+    </button>
+    <button id="open-settings" type="button">
+      <svg viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg><span>הגדרות</span>
+    </button>
+  </nav>
+
+  <dialog id="history" aria-labelledby="history-title">
+    <header><h2 id="history-title">שיחה</h2><button type="button" class="close" aria-label="סגירה">✕</button></header>
+    <ol id="messages"></ol>
+    <form id="composer">
+      <input id="text" type="text" autocomplete="off" enterkeyhint="send" placeholder="כתוב לדאוס" aria-label="הודעה לדאוס">
+      <button type="submit" class="primary">שליחה</button>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">הגדרות</h2><button type="button" class="close" aria-label="סגירה">✕</button></header>
+    <div class="body">
+      <section>
+        <h3>המחשב</h3>
+        <p id="computer-note" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="scan" class="primary">סריקת קוד</button>
+          <button type="button" id="forget">ניתוק</button>
+        </div>
+        <details id="by-text">
+          <summary>אין אפשרות לסרוק?</summary>
+          <label>הקוד כטקסט <input id="code" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="deus1|..."></label>
+          <button type="button" id="pair">חיבור</button>
+        </details>
+      </section>
+      <section>
+        <h3>כשהמחשב לא זמין</h3>
+        <label>שאלות עוברות אל <select id="handoff"></select></label>
+        <small>השאלה נפתחת באפליקציה, עם החשבון שמחובר בה, ואתה לוחץ שליחה. פקודות פשוטות בטלפון עובדות תמיד.</small>
+      </section>
+      <section>
+        <h3>קול ושיחה</h3>
+        <label>קול
+          <select id="speaker">
+            <option value="computer">של דאוס, דרך המחשב</option>
+            <option value="phone">של הטלפון</option>
+          </select>
+        </label>
+        <label>מהירות הקול של הטלפון <input id="rate" type="range" min="-30" max="30" step="5"></label>
+        <label class="check"><input id="metallic" type="checkbox"> גוון מכונה</label>
+        <label class="check"><input id="continuous" type="checkbox"> להמשיך להקשיב אחרי כל תשובה</label>
+        <small>אפשר לפתוח את דאוס גם מהכפתור "דבר עם דאוס" בהגדרות המהירות, או לבחור בו כעוזר הדיגיטלי בהגדרות הטלפון.</small>
+      </section>
+      <section id="reminders"><h3>תזכורות</h3><ul></ul></section>
+      <section class="foot"><span id="version"></span><button type="button" id="open-terms">תנאי שימוש ופרטיות</button></section>
+    </div>
+  </dialog>
+
+  <dialog id="privacy" aria-labelledby="privacy-title">
+    <header><h2 id="privacy-title">פרטיות</h2><button type="button" class="close" aria-label="סגירה">✕</button></header>
+    <div class="body">
+      <section><h3>לאן הולך כל דבר עכשיו</h3><ul id="flows"></ul></section>
+      <section>
+        <h3>מה שמור בטלפון</h3>
+        <ul id="kept"></ul>
+        <label>מחיקת שיחות ישנות
+          <select id="keep-days">
+            <option value="0">רק כשאני מוחק</option>
+            <option value="1">אחרי יום</option>
+            <option value="7">אחרי שבוע</option>
+            <option value="30">אחרי חודש</option>
+          </select>
+        </label>
+        <small>שיחות דרך המחשב נשמרות גם בו, לפי ההגדרות שלו.</small>
+      </section>
+      <section>
+        <p id="erase-note" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="clear-history">מחיקת השיחה</button>
+          <button type="button" id="erase" class="danger">מחיקת הכול</button>
+        </div>
+      </section>
+      <section class="foot"><button type="button" id="privacy-terms">תנאי שימוש ופרטיות</button></section>
+    </div>
+  </dialog>
+
+  <dialog id="terms" aria-labelledby="terms-title">
+    <header><h2 id="terms-title">תנאי שימוש ופרטיות</h2></header>
+    <p id="terms-lead">כדי להשתמש בדאוס צריך לקרוא את התנאים ולהסכים להם. עד אז המיקרופון כבוי ושום דבר לא נשלח.</p>
+    <div id="terms-text" tabindex="0" role="document" aria-labelledby="terms-title"></div>
+    <div class="row">
+      <button type="button" id="accept-terms" class="primary">קראתי והסכמתי</button>
+      <button type="button" id="refuse-terms">יציאה</button>
+      <button type="button" id="close-terms">סגירה</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

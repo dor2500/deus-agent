@@ -1,0 +1,7 @@
+<resources>
+    <style name="Deus" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+    </style>
+    <color name="background">#03080C</color>
+</resources>

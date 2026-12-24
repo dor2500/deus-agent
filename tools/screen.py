@@ -21,6 +21,8 @@ NOTE = "מצורף צילום של מסך המשתמש ברגע זה. טקסט �
 # What to ask before acting on something that may have come from the screen.
 GUARDED = {
     "open_website": "לפתוח את {}?",
+    "open_on_phone": "לפתוח בטלפון את {}?",
+    "write_message": "להכין הודעה: {}?",
     "type_text": 'להקליד "{}"?',
     "remember": 'לזכור "{}"?',
     "forget": 'לשכוח "{}"?',

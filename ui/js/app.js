@@ -8,6 +8,7 @@ import { setupVoiceprint } from "./voiceprint.js";
 import { askTerms, setupTerms } from "./terms.js";
 import { takePicture } from "./camera.js";
 import { Ears } from "./ears.js";
+import { setupPhone } from "./phone.js";
 
 const $ = (id) => document.getElementById(id);
 const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
@@ -86,6 +87,7 @@ const handlers = {
   },
   voiceprint: (event) => showVoiceprint(event),
   update: (event) => showUpdate(event),
+  phone_paired: () => phonePaired(),
   notice: (event) => {
     caption(event.text);
     noticeTimer = setTimeout(() => {
@@ -248,6 +250,7 @@ api = await connected;
 const showSpeechModel = setupSettings(api, () => settings, applySettings);
 const showVoiceprint = setupVoiceprint(api, () => settings, applySettings);
 const showUpdate = setupUpdates(api);
+const phonePaired = setupPhone(api, applySettings);
 setupTerms();
 setupPrivacy(api, () => settings, applySettings);
 const start = await api.ready();

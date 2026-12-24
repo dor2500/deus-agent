@@ -44,7 +44,7 @@ def _speaking(config: Config) -> tuple[str, bool]:
     return "Microsoft, שירות הדיבור המקוון", True
 
 
-def report(config: Config, memory: Memory) -> dict:
+def report(config: Config, memory: Memory, phones: int = 0) -> dict:
     thinking, thinks_outside = _brain(config)
     hearing, hears_outside = _hearing(config)
     speaking, speaks_outside = _speaking(config)
@@ -58,6 +58,7 @@ def report(config: Config, memory: Memory) -> dict:
         ("טקסט התשובות, להקראה", speaking, speaks_outside),
         ("מידע מהחיבורים", f"יחד עם השיחה, כשביקשת: {', '.join(connected)}" if connected else "אין חיבורים",
          bool(connected) and thinks_outside),
+        ("השיחה עם הטלפון", "מוצפנת, ישירות לטלפון שחיברת" if config["phone_link"] and phones else "החיבור כבוי", False),
         ("בדיקת עדכונים", "GitHub, בלי מידע עליך מלבד כתובת הרשת", True),
     ]
     kept = [
@@ -67,6 +68,8 @@ def report(config: Config, memory: Memory) -> dict:
         ("מפתחות וסיסמאות, מוצפנים", sum(bool(value) for name, value in config["api_keys"].items() if name != "voice")),
         ("טביעת הקול שלך, מוצפנת", int(bool(config["api_keys"]["voice"]))),
     ]
+    if phones:
+        kept.append(("טלפונים מחוברים", phones))
     return {
         "flows": [{"what": what, "where": where, "outside": outside} for what, where, outside in flows],
         "kept": [{"what": what, "count": count} for what, count in kept],

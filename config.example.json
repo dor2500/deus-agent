@@ -45,6 +45,7 @@
   "private": false,
   "muted": false,
   "local_only": false,
+  "phone_link": false,
   "keep_days": 0,
   "terms": ""
 }

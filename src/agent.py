@@ -51,6 +51,7 @@ class Agent:
         screen.on_look = lambda: emit("looking")
         self._lock = threading.RLock()
         self._turn = 0
+        self._phone_turn = 0
         self._recorder: Recorder | None = None
         self._draft: Draft | None = None
         self._on_wake = on_wake
@@ -265,23 +266,11 @@ class Agent:
                     return
             if not self._advance(turn, None, ("message", {"role": "user", "text": text})):
                 return
-            private = self.config["private"]
-            past = self._unsaved[-CONTEXT_MESSAGES:] if private else self.memory.recent(CONTEXT_MESSAGES)
-            history = past + [{"role": "user", "content": text}]
-            registry.load_all()
             voice = _Voice(self, turn)
-            answer = (self._approval(text, spoken or wav is not None, history) or self._routine(text) or shortcuts.run(text)
-                      or brain.think(self.config, history, voice.hear))
+            answer = self._reply(turn, text, spoken or wav is not None, voice.hear, shortcuts.run)
+            if answer is None:
+                return
             log.info("Answered after %.1f s", time.monotonic() - began)
-            looked, screen.looked = screen.looked, False
-            with self._lock:
-                if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
-                    return
-                if not private:
-                    self.memory.add_exchange(text, answer, looked)
-                elif self.config["private"]:
-                    self._unsaved += [{"role": "user", "content": text},
-                                      {"role": "assistant", "content": answer, "outside": looked}]
             voice.finish(answer)
         except Exception as exc:
             self._fail(turn, exc)
@@ -353,6 +342,52 @@ class Agent:
             speaker.save(self.config, self._takes)
             self._takes = []
             self._advance(turn, State.IDLE, ("voiceprint", {"done": True}))
+
+    def _reply(self, turn: int, text: str, spoken: bool, on_text: Callable[[str], None],
+               quick: Callable[[str], str | None] = lambda _text: None) -> str | None:
+        """Answer and remember the exchange. None when the turn was replaced meanwhile."""
+        private = self.config["private"]
+        past = self._unsaved[-CONTEXT_MESSAGES:] if private else self.memory.recent(CONTEXT_MESSAGES)
+        history = past + [{"role": "user", "content": text}]
+        registry.load_all()
+        answer = (self._approval(text, spoken, history) or self._routine(text) or quick(text)
+                  or brain.think(self.config, history, on_text))
+        looked, screen.looked = screen.looked, False
+        with self._lock:
+            if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
+                return None
+            if not private:
+                self.memory.add_exchange(text, answer, looked)
+            elif self.config["private"]:
+                self._unsaved += [{"role": "user", "content": text},
+                                  {"role": "assistant", "content": answer, "outside": looked}]
+        return answer
+
+    # -- Phone -------------------------------------------------------------
+
+    def answer_phone(self, text: str, spoken: bool, on_text: Callable[[str], None],
+                     gone: threading.Event) -> tuple[str, bool] | None:
+        """Answer a request from the phone, which speaks the answer itself. None when it was cancelled.
+
+        The second value says whether a yes or a no is expected now.
+        """
+        with self._lock:
+            if self.state not in (State.IDLE, State.ALERT):
+                raise DeusError("דאוס באמצע שיחה במחשב. נסה שוב בעוד רגע.")
+            if gone.is_set() or not text:
+                return None
+            turn = self._phone_turn = self._begin(State.THINKING)
+        self._advance(turn, None, ("message", {"role": "user", "text": text}))
+        try:
+            answer = self._reply(turn, text, spoken, on_text)
+        finally:
+            self._advance(turn, State.IDLE)
+        return (answer, bool(consent.question())) if answer else None
+
+    def cancel_phone(self) -> None:
+        with self._lock:
+            if self._turn == self._phone_turn and self.state is State.THINKING:
+                self.cancel()
 
     def _approval(self, text: str, spoken: bool, history: list[dict]) -> str | None:
         """Handle a yes or a no, and carry on with a task that was waiting for it."""

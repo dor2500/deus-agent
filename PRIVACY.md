@@ -31,6 +31,15 @@ dor2500 לא מפעיל שרת שאוסף מידע דרך הפרויקט, ולא
 - **שירותי יומן ומייל שחיברת**: נקראים רק אם חיברת אותם בעצמך.
 - **GitHub**: הורדות והתקנה, ובדיקת עדכונים כמה פעמים ביום; GitHub רואה את כתובת ה-IP שלך.
 
+### האפליקציה לטלפון
+
+רק אם הדלקת בהגדרות "לאפשר חיבור מהטלפון", דאוס במחשב מקבל חיבורים מוצפנים מטלפונים שחיברת בקוד, ברשת הביתית או ברשת Tailscale שלך.
+
+- **הטלפון שולח למחשב**: את השיחה, מצב הסוללה ושמות האפליקציות המותקנות. תמונה מהמצלמה ואירועים מיומן הטלפון נשלחים כשהבקשה דורשת אותם, ושמות של אנשי קשר רק כשכמה מתאימים לבקשה. מהמחשב זה מגיע לבינה שעונה, כמו שאר השיחה.
+- **זיהוי הדיבור של הטלפון**: מקבל את מה שאומרים אחרי שנוגעים בעין. בדרך כלל זה שירות של Google.
+- **כשהמחשב לא זמין**: השאלה נפתחת באפליקציית Claude, Gemini או ChatGPT שבטלפון, ונשלחת רק אם לוחצים שם שליחה.
+- **נשמר בטלפון**: השיחה, התזכורות, ההגדרות ומפתח מוצפן של המחשב. במחשב נשמרים שם הטלפון וטביעה של המפתח שלו. מנתקים טלפון בהגדרות של דאוס במחשב.
+
 ### הרשאות
 
 הפרויקט עשוי לבקש גישה לאלה, לפי התכונות שבהן משתמשים:
@@ -38,6 +47,7 @@ dor2500 לא מפעיל שרת שאוסף מידע דרך הפרויקט, ולא
 - מיקרופון. כשההתעוררות פועלת הוא מאזין ברקע, וההאזנה נעשית במחשב. אפשר לכבות אותה בהגדרות.
 - מסך, כשהבקשה דורשת להסתכל עליו
 - מצלמה, רק אם הדלקת אותה בהגדרות
+- באפליקציה לטלפון, כל אחת רק כשצריך אותה: מיקרופון, מצלמה, אנשי קשר, יומן והתראות
 
 ### שליטה במידע
 
@@ -84,6 +94,15 @@ The project may contact these services, depending on the features you use. Their
 - **Calendar and mail accounts you connect**: read only if you connect them yourself.
 - **GitHub**: downloads and installation, and update checks a few times a day; GitHub sees your IP address.
 
+### The phone app
+
+Only if you turn on phone connections in the settings, DEUS on the computer accepts encrypted connections from phones you paired with a code, over your home network or your own Tailscale network.
+
+- **The phone sends the computer**: the conversation, battery status and the names of installed apps. A camera picture and events from the phone's calendar are sent when the request needs them, and names of contacts only when several match. From the computer this reaches the AI that answers, like the rest of the conversation.
+- **The phone's speech recognition**: receives what you say after touching the eye. This is usually a Google service.
+- **When the computer is away**: the question opens in the Claude, Gemini or ChatGPT app on the phone, and is sent only if you press send there.
+- **Kept on the phone**: the conversation, reminders, settings and an encrypted key for the computer. The computer keeps the phone's name and a hash of its key. Disconnect a phone in the settings of DEUS on the computer.
+
 ### Permissions
 
 The project may ask for access to these, depending on the features you use:
@@ -91,6 +110,7 @@ The project may ask for access to these, depending on the features you use:
 - Microphone. When the wake word is on it listens in the background, and that listening runs on the computer. It can be turned off in the settings.
 - Screen, when a request needs a look at it
 - Camera, only if you turn it on in the settings
+- In the phone app, each only when it is needed: microphone, camera, contacts, calendar and notifications
 
 ### Your controls
 

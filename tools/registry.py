@@ -15,6 +15,8 @@ import importlib
 import json
 import logging
 import pkgutil
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable
 
@@ -36,6 +38,25 @@ class Tool:
 
 
 _registry: dict[str, Tool] = {}
+_visit = threading.local()  # The tools that a phone brings to its own request, and a note about it.
+
+
+@contextmanager
+def visiting(tools: list[Tool], note: str):
+    """Add tools for the requests of this thread. One with a known name takes its place."""
+    _visit.tools, _visit.note = {tool.name: tool for tool in tools}, note
+    try:
+        yield
+    finally:
+        _visit.tools, _visit.note = {}, ""
+
+
+def visitor_tools() -> dict[str, Tool]:
+    return getattr(_visit, "tools", {})
+
+
+def visitor_note() -> str:
+    return getattr(_visit, "note", "")
 
 
 def tool(name: str, description: str, properties: dict | None = None, action: bool = False,
@@ -62,12 +83,13 @@ def load_all() -> list[Tool]:
                 importlib.import_module(f"tools.{module.name}")
             except Exception:
                 log.exception("Tool module %s failed to load", module.name)
-    return [_registry[name] for name in sorted(_registry) if _registry[name].ready()]
+    found = _registry | visitor_tools()
+    return [found[name] for name in sorted(found) if found[name].ready()]
 
 
 def run(name: str, arguments: dict) -> tuple[str, bool]:
     """Execute a tool. Returns (JSON text, is_error); never raises."""
-    entry = _registry.get(name)
+    entry = visitor_tools().get(name) or _registry.get(name)
     if entry is None:
         return json.dumps({"error": f"unknown tool {name}"}), True
     if not isinstance(arguments, dict) or set(arguments) != set(entry.schema["properties"]):

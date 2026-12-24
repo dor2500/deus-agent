@@ -33,6 +33,7 @@
 - **מפתח API, רק אם רוצים:** אפשר לחבר גם Gemini, שירות תואם OpenAI או Anthropic.
 - **מכיר אותך:** דאוס פונה אליך בשם וזוכר עליך דברים שסיפרת לו. בהגדרות רואים מה הוא זוכר ומוחקים כל פרט. גם היסטוריית השיחה נשמרת במחשב וניתנת למחיקה.
 - **עונה רק לך:** קוראים ארבעה משפטים בהגדרות, ודאוס לומד להבדיל בין הקול שלך לקולות אחרים. טביעת הקול נשמרת מוצפנת במחשב. זו הגנה מטעויות, ולא מנעול.
+- **גם בטלפון (אנדרואיד):** אפליקציה שמתחברת למחשב בסריקת קוד ועונה דרך הבינה, הזיכרון והקול שבו, בלי מפתח API. היא פותחת אפליקציות, מכינה שיחות והודעות, קוראת את היומן ומזכירה. [איך מחברים](https://dor2500.github.io/deus-agent/guide.html#phone).
 - **מפתחות מוצפנים:** מפתחות ה-API נשמרים בהצפנת Windows או ב-Keychain של Mac, ונפתחים רק בחשבון שלך.
 
 | מאזין | חושב |
@@ -127,6 +128,8 @@ Speech recognition runs locally on the CPU with [ivrit-ai/whisper-large-v3-turbo
 | `src/audio/` | Microphone, speech-to-text and text-to-speech |
 | `tools/` | Functions the model may call, including `profile.py`, the user's name and remembered facts |
 | `ui/` | Interface: HTML, CSS and canvas HUD |
+| `src/phone.py` | Encrypted connection for the Android app, off by default |
+| `android/` | The Android app: Kotlin around a web page that shares the eye with `ui/` |
 | `native/` | What differs between Windows and macOS, as matching modules |
 | `installer/` | Inno Setup script |
 

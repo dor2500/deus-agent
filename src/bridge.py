@@ -25,6 +25,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.paths import resource_root
+from src.phone import PhoneLink
 from tools import agenda, camera, computer, home, mailbox, reminders
 
 log = logging.getLogger(__name__)
@@ -72,6 +73,7 @@ class Api:
         self._bus = bus
         self._agent = Agent(config, memory, bus.emit, self._on_wake, self._on_nothing)
         self._clock = Clock(memory, self._agent.announce)
+        self._phone = PhoneLink(config, self._agent, updates.current(), lambda: bus.emit("phone_paired"))
         self._window = None
         self._tray = None
         self._hidden = False
@@ -159,8 +161,32 @@ class Api:
         speaker.preload(self._config)
         self._agent.update_wake_listener()
         self._clock.start()
+        threading.Thread(target=self._follow_phone, daemon=True).start()
         threading.Thread(target=computer.apps, daemon=True).start()
         threading.Thread(target=self._watch_updates, daemon=True).start()
+
+    def _follow_phone(self) -> str:
+        """Open or close the connection to the phone. Returns what went wrong, if anything."""
+        try:
+            self._phone.follow_settings()
+        except DeusError as exc:
+            log.warning("Phone connection: %s", exc.detail or exc)
+            self._config.update({"phone_link": False})
+            return str(exc)
+        return ""
+
+    def switch_phone(self, enabled: bool) -> dict:
+        self._config.update({"phone_link": bool(enabled)})
+        return {"error": self._follow_phone(), "settings": self._settings()}
+
+    def pair_phone(self) -> dict:
+        try:
+            return self._phone.offer()
+        except DeusError as exc:
+            return {"error": str(exc)}
+
+    def remove_phone(self, number: int) -> None:
+        self._phone.store.remove(int(number))
 
     def _settings(self) -> dict:
         return self._config.public() | {
@@ -173,6 +199,7 @@ class Api:
             "missing_mb": models.missing_mb(),
             "system_voice": voice.is_installed(),
             "mac": MAC,
+            "phones": self._phone.store.phones(),
             "terms_accepted": terms.accepted(self._config),
         }
 
@@ -283,11 +310,13 @@ class Api:
         return self._settings()
 
     def get_privacy(self) -> dict:
-        return privacy.report(self._config, self._memory)
+        return privacy.report(self._config, self._memory, len(self._phone.store.phones()))
 
     def erase_everything(self) -> None:
         """Delete all that DEUS knows and keeps, and close."""
         self._agent.cancel()
+        self._phone.stop()
+        self._phone.store.erase()
         privacy.erase(self._config, self._memory)
         self.close()
 
