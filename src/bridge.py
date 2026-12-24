@@ -18,11 +18,12 @@ from src import brain, updates
 from src.agent import Agent
 from src.audio import local_voice, local_whisper, models, stt
 from src.audio.recorder import list_microphones
+from src.clock import Clock
 from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.paths import resource_root
-from tools import camera, computer
+from tools import camera, computer, reminders
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +69,7 @@ class Api:
         self._memory = memory
         self._bus = bus
         self._agent = Agent(config, memory, bus.emit, self._on_wake, self._on_nothing)
+        self._clock = Clock(memory, self._agent.announce)
         self._window = None
         self._tray = None
         self._hidden = False
@@ -126,6 +128,7 @@ class Api:
         stt.preload(self._config)
         local_voice.preload()
         self._agent.update_wake_listener()
+        self._clock.start()
         threading.Thread(target=computer.apps, daemon=True).start()
         threading.Thread(target=self._watch_updates, daemon=True).start()
         return {"settings": self._settings(), "history": self._memory.recent(200)}
@@ -135,6 +138,8 @@ class Api:
             "ready": brain.ready(self._config),
             "installed": brain.installed(),
             "facts": self._memory.facts(),
+            "reminders": self._memory.reminders(),
+            "routines": [{"id": r["id"], "phrase": r["phrase"]} for r in self._memory.routines()],
             "local_speech": local_whisper.installed(),
             "missing_mb": models.missing_mb(),
             "system_voice": voice.is_installed(),
@@ -218,6 +223,13 @@ class Api:
     def forget_fact(self, fact_id: int) -> None:
         self._memory.delete_fact(int(fact_id))
 
+    def delete_reminder(self, reminder_id: int) -> None:
+        self._memory.delete_reminder(int(reminder_id))
+        reminders.changed()
+
+    def delete_routine(self, routine_id: int) -> None:
+        self._memory.delete_routine(int(routine_id))
+
     def clear_history(self) -> None:
         self._memory.clear()
 
@@ -237,6 +249,9 @@ class Api:
 
     def cancel(self) -> None:
         self._agent.cancel()
+
+    def hear(self, turn: int, data: str) -> None:
+        self._agent.hear(int(turn), str(data))
 
     def speech_finished(self, turn: int) -> None:
         self._agent.speech_finished(turn)

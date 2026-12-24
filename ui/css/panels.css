@@ -58,13 +58,13 @@ h2 { font-size: 18px; font-weight: 600; }
 #settings select { cursor: pointer; }
 #settings option { background: #0a161d; }
 #settings-note { margin-top: 14px; color: var(--muted); font-size: 14px; }
-#facts { margin-top: 12px; font-size: 14px; color: var(--muted); }
-#facts summary { cursor: pointer; }
+#settings details { margin-top: 12px; font-size: 14px; color: var(--muted); }
+#settings details summary { cursor: pointer; }
 #facts:not(:has(li)) summary { cursor: default; list-style: none; pointer-events: none; }
-#facts ul { list-style: none; padding: 0; max-height: 150px; overflow-y: auto; margin-top: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-#facts li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--line); color: var(--ink); }
-#facts li button { color: var(--muted); }
-#facts li button:hover { color: var(--ink); }
+#settings details ul { list-style: none; padding: 0; max-height: 150px; overflow-y: auto; margin-top: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#settings details li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--line); color: var(--ink); }
+#settings details li button { color: var(--muted); }
+#settings details li button:hover { color: var(--ink); }
 #speech-model, #version { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 14px; }
 #speech-model[hidden] { display: none; }
 #download-speech, #check-update { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; white-space: nowrap; }

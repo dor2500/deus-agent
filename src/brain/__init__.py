@@ -10,7 +10,7 @@ from tools import consent, registry, screen
 
 log = logging.getLogger(__name__)
 
-MAX_TOOL_ROUNDS = 4
+MAX_TOOL_ROUNDS = 8
 RETRY_SECONDS = 600
 # An answer about a picture may repeat words from it. It stays for the next questions, while
 # sensitive actions ask first, and is then left out.

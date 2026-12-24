@@ -36,7 +36,13 @@ export class Speech {
 
   setVolume(value) {
     this.volume = value;
-    this.output?.gain.setTargetAtTime(value, this.context.currentTime, 0.02);
+    this.output?.gain.setTargetAtTime(this.ducked ? value * 0.25 : value, this.context.currentTime, 0.02);
+  }
+
+  // Quieter while somebody may be talking to him.
+  duck(on) {
+    this.ducked = on;
+    this.setVolume(this.volume);
   }
 
   setMetallic(on) {
@@ -95,6 +101,7 @@ export class Speech {
 
   stop() {
     this.epoch += 1;
+    if (this.ducked) this.duck(false);
     this.queue = [];
     this.playing = false;
     try { this.source?.stop(); } catch { /* never started */ }

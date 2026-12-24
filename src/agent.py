@@ -13,17 +13,20 @@ from typing import Callable, Iterator
 
 from src import brain, shortcuts
 from src.audio import local_whisper, stt, tts
+from src.audio.interrupt import Interrupter
 from src.audio.recorder import Recorder
 from src.audio.wake import WakeListener, called_by_name, strip_phrase
 from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.state import State
-from tools import consent, profile, registry, screen
+from tools import consent, profile, registry, reminders, routines, screen
 
 log = logging.getLogger(__name__)
 
 CONTEXT_MESSAGES = 24
+_GO_ON = ("אישרתי, והפעולה ששאלת עליה כבר בוצעה. אל תחזור עליה. "
+          "המשך עכשיו בשלבים שנשארו בבקשה הקודמת שלי, ואם לא נשאר דבר, אמור זאת בקצרה.")
 PRESENT = "כן, אני כאן."
 
 
@@ -34,6 +37,8 @@ class Agent:
         self.config = config
         self.memory = memory
         profile.bind(config, memory)
+        reminders.bind(memory)
+        routines.bind(memory)
         self.state = State.IDLE
         self._emit = emit
         screen.on_look = lambda: emit("looking")
@@ -45,6 +50,7 @@ class Agent:
         self._wake: WakeListener | None = None
         self._woken = False
         self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
+        self._interrupter = Interrupter(lambda active: emit("duck", active=active), self._interrupt)
         self._called = False  # Called without a request, so one is still expected.
 
     # -- Turn bookkeeping --------------------------------------------------
@@ -162,6 +168,23 @@ class Agent:
     def cancel(self) -> None:
         self._begin(State.IDLE)
 
+    def hear(self, turn: int, data: str) -> None:
+        """Microphone audio that arrived while DEUS speaks."""
+        if self.state is State.SPEAKING and turn == self._turn:
+            self._interrupter.hear(turn, data)
+
+    def _interrupt(self, turn: int, text: str) -> bool:
+        with self._lock:
+            if self.state is not State.SPEAKING or turn != self._turn:
+                return False
+            log.info("Stopped by the user")
+            if not text:
+                self.cancel()
+                return True
+            turn = self._begin(State.THINKING)
+        threading.Thread(target=self._run, args=(turn, text, None), kwargs={"spoken": True}, daemon=True).start()
+        return True
+
     def speech_finished(self, turn: int) -> None:
         if self.state is State.SPEAKING:
             called, self._called = self._called, False
@@ -171,7 +194,7 @@ class Agent:
     # -- Worker ------------------------------------------------------------
 
     def _run(self, turn: int, text: str | None, wav: bytes | None, woken: bool = False,
-             sure: bool = True) -> None:
+             sure: bool = True, spoken: bool = False) -> None:
         try:
             if text is None:
                 text = stt.transcribe(self.config, wav)
@@ -181,7 +204,8 @@ class Agent:
                     if self._advance(turn, State.IDLE):
                         self._on_nothing()
                     return
-                if woken and text:
+                # A routine may be a greeting, such as "good morning DEUS".
+                if woken and text and not routines.find(text):
                     text = strip_phrase(text)
                     if not text:
                         self._called = True
@@ -194,7 +218,8 @@ class Agent:
                 return
             history = self.memory.recent(CONTEXT_MESSAGES) + [{"role": "user", "content": text}]
             registry.load_all()
-            answer = consent.answer(text, spoken=wav is not None) or shortcuts.run(text) or brain.think(self.config, history)
+            answer = (self._approval(text, spoken or wav is not None, history) or self._routine(text) or shortcuts.run(text)
+                      or brain.think(self.config, history))
             looked, screen.looked = screen.looked, False
             with self._lock:
                 if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
@@ -204,11 +229,52 @@ class Agent:
         except Exception as exc:
             self._fail(turn, exc)
 
+    def _approval(self, text: str, spoken: bool, history: list[dict]) -> str | None:
+        """Handle a yes or a no, and carry on with a task that was waiting for it."""
+        answer = consent.answer(text, spoken)
+        if answer != consent.DONE or not consent.unfinished:
+            return answer
+        consent.unfinished = False
+        return brain.think(self.config, history[:-1] + [{"role": "user", "content": _GO_ON}])
+
+    def _routine(self, text: str) -> str | None:
+        """Run a saved routine. None when these words are not one."""
+        routine = routines.find(text)
+        if not routine:
+            return None
+        screen.forget()  # The user approved these actions when saving them.
+        said, question = routines.run(routine)
+        if question:
+            said += " " + brain.think(self.config, [{"role": "user", "content": question}])
+        return said.strip()
+
+    def announce(self, text: str, missed_at: str) -> bool:
+        """Speak a reminder, or run the routine it names. False while DEUS is busy."""
+        with self._lock:
+            if self.state not in (State.IDLE, State.ALERT) or consent.question():
+                return False
+            turn = self._begin(State.THINKING)
+        self._on_wake()
+        self._emit("wake")
+        threading.Thread(target=self._announce, args=(turn, text, missed_at), daemon=True).start()
+        return True
+
+    def _announce(self, turn: int, text: str, missed_at: str) -> None:
+        try:
+            # A routine that was missed is not worth starting hours later.
+            said = self._routine(text) if not missed_at else None
+            said = said or (f"הייתה לך תזכורת לשעה {missed_at}: {text}." if missed_at else f"תזכורת: {text}.")
+            if self._advance(turn, None, ("message", {"role": "assistant", "text": said})):
+                self._speak(turn, said)
+        except Exception as exc:
+            self._fail(turn, exc)
+
     def _speak(self, turn: int, answer: str) -> None:
         chunks = tts.split_sentences(answer)
         if not chunks:
             self._advance(turn, State.IDLE)
             return
+        self._interrupter.speaking = answer
         # Sentences are synthesized in parallel but delivered in order.
         pool = ThreadPoolExecutor(max_workers=3)
         try:

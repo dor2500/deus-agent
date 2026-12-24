@@ -66,10 +66,13 @@ def stay_on(window, address: str) -> None:
     window.events.loaded += listen
 
 
-def allow_camera(window, address: str, allowed) -> None:
-    """Answer the page's camera request from DEUS's own setting instead of a browser prompt."""
+def allow_devices(window, address: str, camera, microphone) -> None:
+    """Answer the page's requests from DEUS's own settings instead of a browser prompt."""
+    settings = {"Camera": camera, "Microphone": microphone}
+
     def answer(_, request):
-        if str(request.PermissionKind) == "Camera":
+        allowed = settings.get(str(request.PermissionKind))
+        if allowed:
             from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState as Permission
 
             request.State = Permission.Allow if is_own(str(request.Uri), address) and allowed() else Permission.Deny

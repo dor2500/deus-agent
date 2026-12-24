@@ -26,6 +26,10 @@ GUARDED = {
     "forget": 'לשכוח "{}"?',
     "set_user_name": "לקרוא לך {}?",
     "play_in_app": "לנגן: {}?",
+    "set_reminder": "להגדיר תזכורת: {}?",
+    "save_routine": "לשמור שגרה: {}?",
+    "delete_routine": "למחוק את השגרה {}?",
+    "cancel_reminder": "לבטל תזכורת מספר {}?",
 }
 _ASKS = re.compile(
     r"(?:על|את|ב)[ \-]?(?:ה)?(?:מסך|צג)(?! הבית| מלא)"

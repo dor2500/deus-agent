@@ -65,7 +65,7 @@ def main() -> None:
         background_color="#03080c",
     )
     window_system.stay_on(window, address)
-    window_system.allow_camera(window, address, lambda: config["camera"])
+    window_system.allow_devices(window, address, lambda: config["camera"], lambda: config["interrupt"])
     webview.start(api._attach, window, gui=window_system.ENGINE, localization=window_system.MENU)
 
 

@@ -62,7 +62,7 @@ def stay_on(_window, _address: str) -> None:
     """Nothing to add here: the page itself refuses dropped files and links (ui/js/app.js)."""
 
 
-def allow_camera(_window, address: str, allowed) -> None:
+def allow_devices(_window, address: str, allowed, _microphone) -> None:
     """Answer the page's camera request from DEUS's own setting. macOS itself still asks once."""
     # The page view looks for this method once, when it is created.
     from webview.platforms.cocoa import BrowserView

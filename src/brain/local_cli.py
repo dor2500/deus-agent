@@ -59,6 +59,7 @@ _PROTOCOL = """\
 כדי לבצע פעולה במחשב או לשמור משהו בזיכרון, החזר אך ורק אובייקט JSON אחד, בלי שום טקסט לפניו או אחריו:
 {"code": "CODE", "actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "מה שיוקרא למשתמש אם הפעולות יצליחו"}
 הערך של code הוא תמיד CODE בדיוק. בלי הקוד הזה, או עם טקסט נוסף סביב האובייקט, שום פעולה לא מתבצעת.
+במשימה של כמה שלבים, שבה שלב תלוי בתוצאה של קודמו, הוסף "more": true. תקבל את התוצאות ותמשיך משם.
 אם אין עכשיו צורך בפעולה, החזר טקסט רגיל בלבד. אלה הפעולות היחידות שקיימות:
 """
 
@@ -120,7 +121,8 @@ def _parse(answer: str, code: str) -> dict | None:
         raise DeusError("לא הצלחתי לפענח את הפעולה. נסה לנסח שוב.", f"bad actions: {answer[:300]}") from exc
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise DeusError("לא הצלחתי לפענח את הפעולה. נסה לנסח שוב.", f"bad actions: {answer[:300]}") from exc
-    return {"actions": actions[:MAX_ACTIONS], "say": str(request.get("say") or "")}
+    return {"actions": actions[:MAX_ACTIONS], "say": str(request.get("say") or ""),
+            "more": request.get("more") is True}
 
 
 def _without_requests(answer: str) -> str:
@@ -243,15 +245,18 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
             results.append({"error": "nothing ran: the code was missing or wrong"})
             continue
         failed, seen = False, screen.current()
-        for name, arguments in request["actions"]:
+        reads = {t.name for t in tools if t.reads}
+        unread = any(name in reads for name, _ in request["actions"])
+        for number, (name, arguments) in enumerate(request["actions"], 1):
             text, broken = registry.run(name, arguments) if name in allowed else ('{"error": "unknown tool"}', True)
             outcome = json.loads(text)
             failed = failed or broken or "error" in outcome
             results.append({"tool": name, "arguments": arguments, "result": outcome})
             if consent.question():
+                consent.unfinished = request["more"] or number < len(request["actions"])
                 return consent.question()
-        # After looking, the picture still has to be answered.
-        if not failed and screen.current() is seen:
+        # What was seen or read still has to be answered.
+        if not failed and not unread and not request["more"] and screen.current() is seen:
             return request["say"] or "בוצע."
     if any("tool" in result for result in results):
         # Another provider would repeat the actions that already ran.

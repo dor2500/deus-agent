@@ -7,6 +7,7 @@ To add a tool, create a module in this folder with a decorated function:
 
 All parameters are required. Return anything JSON-serializable. Pass action=True
 when the tool changes something, so it runs only when the model asks for it.
+Add reads=True when its result is the answer, so the model sees it before it speaks.
 """
 
 import importlib
@@ -29,12 +30,14 @@ class Tool:
     schema: dict
     function: Callable
     action: bool = False
+    reads: bool = False
 
 
 _registry: dict[str, Tool] = {}
 
 
-def tool(name: str, description: str, properties: dict | None = None, action: bool = False):
+def tool(name: str, description: str, properties: dict | None = None, action: bool = False,
+         reads: bool = False):
     properties = properties or {}
     schema = {
         "type": "object",
@@ -44,7 +47,7 @@ def tool(name: str, description: str, properties: dict | None = None, action: bo
     }
 
     def register(function: Callable) -> Callable:
-        _registry[name] = Tool(name, description, schema, function, action)
+        _registry[name] = Tool(name, description, schema, function, action, reads)
         return function
 
     return register

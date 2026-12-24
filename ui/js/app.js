@@ -4,6 +4,7 @@ import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
 import { setupUpdates } from "./updates.js";
 import { takePicture } from "./camera.js";
+import { Ears } from "./ears.js";
 
 const $ = (id) => document.getElementById(id);
 const HINT = "הקש [רווח] או לחץ על העין כדי לדבר...";
@@ -25,6 +26,7 @@ const speech = new Speech(
   (text) => caption(text),
   (finishedTurn) => api.speech_finished(finishedTurn),
 );
+const ears = new Ears((spokenTurn, data) => api.hear(spokenTurn, data));
 const hud = new EyeHud($("rings"), (count) => speech.bands(count), document.querySelector(".eye"));
 
 function caption(text, hint = false) {
@@ -40,7 +42,9 @@ function setState(next) {
   $("status").textContent = STATUS[next];
   hud.setState(next);
   clearTimeout(noticeTimer);
-  if (next !== "speaking") speech.stop();
+  if (next !== "speaking") { speech.stop(); ears.close(); }
+  // On a Mac the system changes the sound of everything else while it removes the echo.
+  else if (settings?.interrupt && settings.local_speech && !settings.mac && !preview) ears.open(turn, settings.microphone);
   if (next === "idle") caption(idleHint(), true);
   else if (CAPTION[next]) caption(CAPTION[next], true);
 }
@@ -57,6 +61,7 @@ const handlers = {
   state: (event) => { turn = event.turn; setState(event.state); },
   mic_level: (event) => hud.setLevel(event.level),
   message: (event) => addMessage(event.role, event.text),
+  duck: ({ active }) => speech.duck(active),
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
   network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
   visible: ({ visible }) => hud.setVisible(visible),

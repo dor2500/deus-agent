@@ -13,15 +13,17 @@ _YES = {"כן", "כן כן", "מאשר", "מאשרת", "אני מאשר", "אנ�
         "כן בבקשה", "כן תעשה", "כן תעשה את זה", "תעשה את זה", "קדימה", "כן קדימה", "בצע", "כן בצע"}
 _NO = {"לא", "לא לא", "בטל", "תבטל", "עזוב", "לא תודה", "ביטול", "לא מאשר", "עצור", "אל תעשה את זה"}
 
+DONE = "בוצע."
 BY_HAND = "פעולה כזאת מאשרים רק בכתב: כתוב כן בשורה שבחלון של דאוס."
 
 _pending: tuple[str, Callable[[], dict], float] | None = None
+unfinished = False  # Whether the task goes on after the approved action.
 _by_hand = False  # A voice in a video could say yes, so commands need a written one.
 
 
 def ask(question: str, action: Callable[[], dict], by_hand: bool = False) -> dict:
-    global _pending, _by_hand
-    _by_hand = by_hand
+    global _pending, _by_hand, unfinished
+    _by_hand, unfinished = by_hand, False
     _pending = (question, action, time.monotonic() + _SECONDS)
     return {"waiting_for_user": "the user is being asked to approve"}
 
@@ -34,7 +36,7 @@ def question() -> str | None:
 
 def answer(text: str, spoken: bool = False) -> str | None:
     """Handle the user's next words. Anything but a plain yes drops the action."""
-    global _pending
+    global _pending, unfinished
     waiting, _pending = _pending, None
     words = " ".join(re.sub(r"[^\w\s]", " ", text).split()).removesuffix(" דאוס")
     if not waiting or time.monotonic() > waiting[2]:
@@ -43,7 +45,12 @@ def answer(text: str, spoken: bool = False) -> str | None:
         _pending = waiting
         return BY_HAND
     if words in _YES:
+        going_on = unfinished
         failed = "error" in waiting[1]()
-        # The action may need an approval of its own.
-        return question() or ("לא הצלחתי. החלון השתנה בינתיים." if failed else "בוצע.")
+        if question():  # The action may need an approval of its own.
+            unfinished = going_on
+            return question()
+        unfinished = going_on and not failed
+        return "לא הצלחתי. החלון השתנה בינתיים." if failed else DONE
+    unfinished = False
     return "ביטלתי." if words in _NO else None

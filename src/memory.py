@@ -1,5 +1,6 @@
-"""Conversation history and facts about the user, in SQLite."""
+"""Conversation history, facts about the user, reminders and routines, in SQLite."""
 
+import json
 import sqlite3
 import threading
 import time
@@ -19,6 +20,14 @@ class Memory:
             self._db.execute(
                 "CREATE TABLE IF NOT EXISTS facts ("
                 "id INTEGER PRIMARY KEY, content TEXT NOT NULL, created REAL NOT NULL)"
+            )
+            self._db.execute(
+                "CREATE TABLE IF NOT EXISTS reminders ("
+                "id INTEGER PRIMARY KEY, content TEXT NOT NULL, at REAL NOT NULL, repeat TEXT NOT NULL)"
+            )
+            self._db.execute(
+                "CREATE TABLE IF NOT EXISTS routines ("
+                "id INTEGER PRIMARY KEY, phrase TEXT NOT NULL UNIQUE, actions TEXT NOT NULL, question TEXT NOT NULL)"
             )
             if "outside" not in [column[1] for column in self._db.execute("PRAGMA table_info(messages)")]:
                 self._db.execute("ALTER TABLE messages ADD COLUMN outside INTEGER NOT NULL DEFAULT 0")
@@ -62,3 +71,37 @@ class Memory:
     def delete_fact(self, fact_id: int) -> None:
         with self._lock, self._db:
             self._db.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
+
+    # -- Reminders and routines ----------------------------------------------
+
+    def _change(self, statement: str, values: tuple) -> None:
+        with self._lock, self._db:
+            self._db.execute(statement, values)
+
+    def reminders(self) -> list[dict]:
+        """The next one first."""
+        with self._lock:
+            rows = self._db.execute("SELECT id, content, at, repeat FROM reminders ORDER BY at, id").fetchall()
+        return [{"id": i, "text": c, "at": a, "repeat": r} for i, c, a, r in rows]
+
+    def add_reminder(self, text: str, at: float, repeat: str) -> None:
+        self._change("INSERT INTO reminders (content, at, repeat) VALUES (?, ?, ?)", (text, at, repeat))
+
+    def move_reminder(self, reminder_id: int, at: float) -> None:
+        self._change("UPDATE reminders SET at = ? WHERE id = ?", (at, reminder_id))
+
+    def delete_reminder(self, reminder_id: int) -> None:
+        self._change("DELETE FROM reminders WHERE id = ?", (reminder_id,))
+
+    def routines(self) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT id, phrase, actions, question FROM routines ORDER BY id").fetchall()
+        return [{"id": i, "phrase": p, "actions": json.loads(a), "question": q} for i, p, a, q in rows]
+
+    def save_routine(self, phrase: str, actions: list[dict], question: str) -> None:
+        self._change("INSERT INTO routines (phrase, actions, question) VALUES (?, ?, ?) ON CONFLICT(phrase) "
+                     "DO UPDATE SET actions = excluded.actions, question = excluded.question",
+                     (phrase, json.dumps(actions, ensure_ascii=False), question))
+
+    def delete_routine(self, routine_id: int) -> None:
+        self._change("DELETE FROM routines WHERE id = ?", (routine_id,))

@@ -62,9 +62,11 @@ export function setupSettings(api, getSettings, apply) {
     field.rate.value = settings.speech_rate;
     field.metallic.checked = settings.metallic;
     field.wake_word.checked = settings.wake_word;
+    field.interrupt.checked = settings.interrupt;
+    $("interrupt-label").hidden = settings.mac;
     field.camera.checked = settings.camera;
     field.user_name.value = settings.user_name;
-    showFacts(settings.facts);
+    showLists(settings);
     showProvider();
     showSpeechModel({});
     const names = await api.get_microphones();
@@ -75,28 +77,45 @@ export function setupSettings(api, getSettings, apply) {
     dialog.showModal();
   });
 
-  function showFacts(facts) {
-    const box = $("facts");
+  // A list the user can delete from. title gets the number of items.
+  function showList(id, items, title, words, forget) {
+    const box = $(id);
     box.open = false;
-    box.querySelector("summary").textContent = facts.length
-      ? `מה דאוס זוכר עליך (${facts.length})` : "דאוס עוד לא זוכר עליך דבר.";
-    box.querySelector("ul").replaceChildren(...facts.map(({ id, content }) => {
+    box.hidden = !items.length && id !== "facts";
+    box.querySelector("summary").textContent = title(items.length);
+    box.querySelector("ul").replaceChildren(...items.map((entry) => {
       const item = document.createElement("li");
       const text = document.createElement("span");
       const remove = document.createElement("button");
-      text.textContent = content;
+      text.textContent = words(entry);
       remove.type = "button";
       remove.textContent = "מחיקה";
-      remove.setAttribute("aria-label", `מחיקת "${content}"`);
+      remove.setAttribute("aria-label", `מחיקת "${text.textContent}"`);
       remove.addEventListener("click", async () => {
-        await api.forget_fact(id);
-        const left = facts.filter((fact) => fact.id !== id);
-        showFacts(left);
+        await forget(entry.id);
+        const left = items.filter((other) => other.id !== entry.id);
+        showList(id, left, title, words, forget);
         box.open = left.length > 0;
       });
       item.append(text, remove);
       return item;
     }));
+  }
+
+  const REPEATS = { daily: "כל יום", workdays: "ימים א׳ עד ה׳", weekly: "כל שבוע" };
+  const when = ({ at, repeat }) => {
+    const time = new Date(at * 1000);
+    const options = repeat && repeat !== "weekly" ? {} : { weekday: "long", day: "numeric", month: "numeric" };
+    return [REPEATS[repeat], time.toLocaleString("he-IL", { ...options, hour: "2-digit", minute: "2-digit" })]
+      .filter(Boolean).join(", ");
+  };
+
+  function showLists({ facts, reminders, routines }) {
+    showList("facts", facts, (n) => (n ? `מה דאוס זוכר עליך (${n})` : "דאוס עוד לא זוכר עליך דבר."),
+      (fact) => fact.content, (id) => api.forget_fact(id));
+    showList("reminders", reminders, (n) => `תזכורות (${n})`,
+      (reminder) => `${reminder.text} · ${when(reminder)}`, (id) => api.delete_reminder(id));
+    showList("routines", routines, (n) => `שגרות (${n})`, (routine) => routine.phrase, (id) => api.delete_routine(id));
   }
 
   let downloading = false;
@@ -132,6 +151,7 @@ export function setupSettings(api, getSettings, apply) {
       speech_rate: Number(field.rate.value),
       metallic: field.metallic.checked,
       wake_word: field.wake_word.checked,
+      interrupt: field.interrupt.checked,
       camera: field.camera.checked,
       user_name: field.user_name.value.trim(),
       ...drafts,

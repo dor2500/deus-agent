@@ -239,7 +239,7 @@ def look(window):
 
 address = serve(root)
 window = webview.create_window("Tray", address + "/ui/js/camera.js", frameless=True)
-window_system.allow_camera(window, address, lambda: asked.append(1) or True)
+window_system.allow_devices(window, address, lambda: asked.append(1) or True, lambda: False)
 print("delegate", BrowserView.BrowserDelegate.instancesRespondToSelector_(
     b"webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:"), flush=True)
 webview.start(look, window)
