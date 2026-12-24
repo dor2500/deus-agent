@@ -34,6 +34,16 @@ _QUOTA = ("quota", "usage limit", "hit your", "limit reached", "resource_exhaust
 _SIGN_IN = ("log in", "login", "logged in", "sign in", "unauthorized", "authenticat", "401")
 
 
+# Each tool gets only the key of its own service.
+_KEYS = {"claude": "ANTHROPIC_API_KEY", "antigravity": "GEMINI_API_KEY", "codex": "OPENAI_API_KEY"}
+
+
+def _environment(provider: str) -> dict:
+    others = {name for tool, name in _KEYS.items() if tool != provider}
+    # A Mac app starts with a short PATH, and some of these tools need node from it.
+    return {k: v for k, v in os.environ.items() if k.upper() not in others} | {"PATH": _search_path()}
+
+
 def find(provider: str) -> str | None:
     return shutil.which(_PROGRAMS[provider], path=_search_path())
 
@@ -149,8 +159,7 @@ def _run(provider: str, program: str, model: str, prompt: str) -> str:
         done = subprocess.run(
             command, input=text, cwd=folder, capture_output=True, timeout=TIMEOUT,
             encoding="utf-8", errors="replace",
-            # A Mac app starts with a short PATH, and some of these tools need node from it.
-            env=os.environ | {"PATH": _search_path()}, **apps.QUIET)
+            env=_environment(provider), **apps.QUIET)
     except subprocess.TimeoutExpired as exc:
         raise DeusError(f"{NAMES[provider]} לא הגיב בזמן.", f"{provider}: timeout") from exc
     except OSError as exc:

@@ -44,13 +44,35 @@ def set_on_top(window, enabled: bool) -> None:
         handle, wintypes.HWND(_TOPMOST if enabled else _NOT_TOPMOST), 0, 0, 0, 0, _KEEP_PLACE)
 
 
-def allow_camera(window, allowed) -> None:
+def is_own(url: str, address: str) -> bool:
+    """Whether an address belongs to DEUS's own page server."""
+    return url == address or url.startswith(address + "/")
+
+
+def stay_on(window, address: str) -> None:
+    """Keep the window, which can reach Python, from opening anything but DEUS's own page."""
+    def check(_, navigation):
+        if not is_own(str(navigation.Uri), address):
+            navigation.Cancel = True
+
+    def listen():
+        from System import Action
+
+        def work():
+            window.native.browser.webview.CoreWebView2.NavigationStarting += check
+
+        window.native.BeginInvoke(Action(work))
+
+    window.events.loaded += listen
+
+
+def allow_camera(window, address: str, allowed) -> None:
     """Answer the page's camera request from DEUS's own setting instead of a browser prompt."""
     def answer(_, request):
         if str(request.PermissionKind) == "Camera":
             from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState as Permission
 
-            request.State = Permission.Allow if allowed() else Permission.Deny
+            request.State = Permission.Allow if is_own(str(request.Uri), address) and allowed() else Permission.Deny
             request.Handled = True
 
     def listen():

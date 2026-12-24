@@ -58,14 +58,19 @@ def set_on_top(window, enabled: bool) -> None:
     window.on_top = enabled
 
 
-def allow_camera(_window, allowed) -> None:
+def stay_on(_window, _address: str) -> None:
+    """Nothing to add here: the page itself refuses dropped files and links (ui/js/app.js)."""
+
+
+def allow_camera(_window, address: str, allowed) -> None:
     """Answer the page's camera request from DEUS's own setting. macOS itself still asks once."""
     # The page view looks for this method once, when it is created.
     from webview.platforms.cocoa import BrowserView
 
-    def answer(_self, _view, _origin, _frame, kind, decide):
+    def answer(_self, _view, origin, _frame, kind, decide):
+        own = f"{origin.protocol()}://{origin.host()}:{origin.port()}" == address
         # Kind 0 is the camera alone. Decision 1 grants, 2 denies.
-        decide(1 if kind == 0 and allowed() else 2)
+        decide(1 if own and kind == 0 and allowed() else 2)
 
     objc.classAddMethods(BrowserView.BrowserDelegate, [objc.selector(
         answer,

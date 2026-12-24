@@ -191,7 +191,7 @@ class Api:
                 return
             self._bus.emit("update", percent=0)
             setup = updates.download(release, lambda percent: self._bus.emit("update", percent=percent))
-            updates.start_installer(setup)
+            updates.start_installer(setup, release.sha256)
             self._bus.emit("update", percent=100)
             log.info("Updating to %s", release.version)
             self.close()

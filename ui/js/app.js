@@ -194,6 +194,9 @@ function bindControls() {
   });
 }
 
+// Dropping a file or a link would replace this page.
+for (const name of ["dragover", "drop"]) addEventListener(name, (event) => event.preventDefault());
+
 caption(HINT, true);
 api = await connected;
 bindControls();

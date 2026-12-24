@@ -10,6 +10,11 @@ import requests
 from src.errors import DeusError
 
 
+def digest(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
 def fetch(url: str, target: Path, size: int, sha256: str, on_bytes: Callable[[int], None]) -> None:
     """on_bytes receives how much of this file is on disk so far."""
     partial = target.with_name(target.name + ".part")
@@ -19,11 +24,10 @@ def fetch(url: str, target: Path, size: int, sha256: str, on_bytes: Callable[[in
         raise DeusError("אין מספיק מקום פנוי בדיסק.")
     if have < size:
         _download(url, partial, have, on_bytes)
-    with partial.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    if digest != sha256:
+    found = digest(partial)
+    if found != sha256:
         partial.unlink()
-        raise DeusError("הקובץ שירד פגום. נסה להוריד שוב.", f"{target.name}: sha256 {digest}")
+        raise DeusError("הקובץ שירד פגום. נסה להוריד שוב.", f"{target.name}: sha256 {found}")
     partial.replace(target)
 
 

@@ -14,7 +14,7 @@ DIGEST = "a" * 64
 
 def release(tag="v99.0.0", **changes):
     asset = {"name": window.SETUP, "size": 200, "digest": "sha256:" + DIGEST,
-             "browser_download_url": f"https://github.com/dor2500/deus-agent/releases/download/{tag}/DEUS-setup.exe"}
+             "browser_download_url": f"https://github.com/dor2500/deus-agent/releases/download/{tag}/{window.SETUP}"}
     return {"tag_name": tag, "assets": [{"name": "DEUS.exe"}, asset | changes]}
 
 
@@ -50,7 +50,9 @@ def test_versions_are_compared_as_numbers(published, monkeypatch, here, there, n
 
 @pytest.mark.parametrize("answer", [
     updates.requests.ConnectionError(), {"tag_name": "v99.0", "assets": []}, {"message": "rate limit"},
-    release(digest=None), release(browser_download_url="https://example.com/DEUS-setup.exe"), release("nightly")])
+    release(digest=None), release("v٩٩.0"),
+    release(browser_download_url=updates._FILES + "../../../../evil/r/releases/download/v1/" + window.SETUP),
+    release(browser_download_url="https://example.com/DEUS-setup.exe"), release("nightly")])
 def test_bad_answers_are_explained(published, answer):
     published(answer)
     with pytest.raises(DeusError):
@@ -62,9 +64,16 @@ def test_installer_does_not_inherit_the_unpacked_copy(monkeypatch, tmp_path):
     started = []
     monkeypatch.setenv("_PYI_ARCHIVE_FILE", "x")
     monkeypatch.setattr(subprocess, "Popen", lambda command, **options: started.append((command, options)))
-    updates.start_installer(tmp_path / "setup.exe")
+    setup = tmp_path / "setup.exe"
+    setup.write_bytes(b"checked")
+    checked = updates.downloads.digest(setup)
+    updates.start_installer(setup, checked)
     command, options = started[0]
     assert command[1:] == ["/SILENT", "/NORESTART", "/UPDATE=1"]
+    setup.write_bytes(b"swapped")
+    with pytest.raises(DeusError):
+        updates.start_installer(setup, checked)
+    assert len(started) == 1
     assert "_PYI_ARCHIVE_FILE" not in options["env"] and "PATH" in {name.upper() for name in options["env"]}
 
 
@@ -90,7 +99,7 @@ def test_update_downloads_installs_and_closes(api, monkeypatch, tmp_path):
     ran = []
     monkeypatch.setattr(updates, "is_installed", lambda: True)
     monkeypatch.setattr(updates.downloads, "fetch", lambda _u, _t, size, _d, report: [report(size // 2), report(size)])
-    monkeypatch.setattr(updates, "start_installer", ran.append)
+    monkeypatch.setattr(updates, "start_installer", lambda setup, _sha256: ran.append(setup))
     api._install_update()
     assert [e["percent"] for e in events] == [0, 50, 99, 100]
     assert ran[0].name == f"99.0.0-{window.SETUP}" and closed

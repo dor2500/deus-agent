@@ -48,7 +48,7 @@ def find() -> Release | None:
         response = requests.get(_API, headers={"Accept": "application/vnd.github+json"}, timeout=10)
         response.raise_for_status()
         release = response.json()
-        version = re.fullmatch(r"v?(\d+(?:\.\d+){1,3})", release["tag_name"])[1]
+        version = re.fullmatch(r"v?([0-9]+(?:\.[0-9]+){1,3})", release["tag_name"])[1]
         if _parts(version) <= _parts(current()):
             return None
         setup = next(asset for asset in release["assets"] if asset["name"] == window.SETUP)
@@ -59,7 +59,7 @@ def find() -> Release | None:
     except (KeyError, TypeError, ValueError, StopIteration) as exc:
         # A release without its installer is still being published.
         raise DeusError("העדכון עוד לא מוכן להורדה. נסה שוב מאוחר יותר.", repr(exc)) from exc
-    if not url.startswith(_FILES):
+    if url != f"{_FILES}{release['tag_name']}/{window.SETUP}":
         raise DeusError("העדכון עוד לא מוכן להורדה. נסה שוב מאוחר יותר.", f"unexpected address {url}")
     return Release(version, url, size, sha256)
 
@@ -95,8 +95,11 @@ def download(release: Release, on_percent: Callable[[int], None]) -> Path:
     return target
 
 
-def start_installer(setup: Path) -> None:
+def start_installer(setup: Path, sha256: str) -> None:
     """Start what replaces DEUS once it closes, and then opens the new copy."""
+    # The file waited on the disk since it was checked.
+    if downloads.digest(setup) != sha256:
+        raise DeusError("קובץ העדכון השתנה אחרי ההורדה, ולכן לא הופעל.", setup.name)
     # PyInstaller marks its child processes. With the marks, the new DEUS
     # would look for its files in the folder of this one, which is about to go.
     environment = {name: value for name, value in os.environ.items()

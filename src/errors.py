@@ -1,6 +1,12 @@
 """Application error type carrying a user-facing Hebrew message."""
 
+import ipaddress
+import re
+from urllib.parse import urlsplit
+
 import requests
+
+_KEYS = re.compile(r"\b(?:sk-|AIza|Bearer )[\w.*-]{6,}")
 
 
 class DeusError(Exception):
@@ -8,7 +14,8 @@ class DeusError(Exception):
 
     def __init__(self, message: str, detail: str = ""):
         super().__init__(message)
-        self.detail = detail
+        # Services sometimes repeat the key they refused.
+        self.detail = _KEYS.sub("[key]", detail)
 
 
 def error_for_status(status: int, detail: str = "") -> DeusError:
@@ -25,8 +32,21 @@ def error_for_status(status: int, detail: str = "") -> DeusError:
     return DeusError(text, f"HTTP {status}: {detail[:500]}")
 
 
+def _is_private(url: str) -> bool:
+    """Whether what is sent to this address stays encrypted, on this computer or in the home network."""
+    parts = urlsplit(url)
+    if parts.scheme == "https" or parts.hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(parts.hostname or "").is_private
+    except ValueError:
+        return False
+
+
 def post(url: str, **kwargs) -> dict:
     """POST and return parsed JSON, translating every failure to DeusError."""
+    if kwargs.get("headers") and not _is_private(url):
+        raise DeusError("כתובת השרת לא מאובטחת, ולכן המפתח לא נשלח. השתמש בכתובת שמתחילה ב-https.", "plain http")
     kwargs.setdefault("timeout", (8, 90))
     try:
         response = requests.post(url, **kwargs)

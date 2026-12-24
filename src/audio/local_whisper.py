@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Callable
 
 import numpy as np
-import requests
 
 from src import downloads
 from src.errors import DeusError
@@ -34,18 +33,23 @@ class Model:
     revision: str
     size: int
     sha256: str
-    files: tuple[str, ...]
+    files: dict[str, tuple[int, str]]  # Size and SHA-256 of the small files.
 
 
 HEBREW = Model(
     "whisper-he", "ivrit-ai/whisper-large-v3-turbo-ct2", "72ad623a37947395efcc3933132353790e5a12f5",
     1617884968, "db2a2265aa012c16c7db9edda3d699c99f984efdd3f2e22a72a8ce7e9720f3a2",
-    ("config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json"))
+    {"config.json": (1405, "c805eff43fc2a1d00d5cfa315e4b2230895f34994257c185959808a116e7c4f0"),
+     "preprocessor_config.json": (357, "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499"),
+     "tokenizer.json": (2710337, "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"),
+     "vocabulary.json": (1068114, "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1")})
 # Tiny and fast. Used only to spot the wake phrase.
 WAKE = Model(
     "whisper-wake", "Systran/faster-whisper-tiny.en", "0d3d19a32d3338f10357c0889762bd8d64bbdeba",
     75537502, "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a",
-    ("config.json", "tokenizer.json", "vocabulary.txt"))
+    {"config.json": (2317, "14b1b421a90349bc551b881461426b561a874049cb9e4c4864f2ca384f6a7cc5"),
+     "tokenizer.json": (2128466, "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"),
+     "vocabulary.txt": (422309, "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf")})
 MODELS = (WAKE, HEBREW)
 RATE = 16000
 
@@ -82,11 +86,8 @@ def installed() -> bool:
 
 def download(model: Model, on_bytes: Callable[[int], None]) -> None:
     folder = _own_folder(model)
-    folder.mkdir(parents=True, exist_ok=True)
-    for name in model.files:
-        response = requests.get(_url(model, name), timeout=30)
-        response.raise_for_status()
-        (folder / name).write_bytes(response.content)
+    for name, (size, sha256) in model.files.items():
+        downloads.fetch(_url(model, name), folder / name, size, sha256, lambda _have: None)
     downloads.fetch(_url(model, WEIGHTS), folder / WEIGHTS, model.size, model.sha256, on_bytes)
 
 

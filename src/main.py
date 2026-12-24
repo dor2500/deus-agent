@@ -50,9 +50,11 @@ def main() -> None:
 
     config = Config(folder / "config.json")
     api = Api(config, Memory(folder / "history.db"), EventBus())
+    address = serve(resource_root())
+    webview.settings["ALLOW_FILE_URLS"] = False
     window = webview.create_window(
         TITLE,
-        serve(resource_root()) + "/ui/index.html",
+        address + "/ui/index.html",
         js_api=api,
         width=WIDTH,
         height=HEIGHT,
@@ -62,7 +64,8 @@ def main() -> None:
         on_top=config["always_on_top"],
         background_color="#03080c",
     )
-    window_system.allow_camera(window, lambda: config["camera"])
+    window_system.stay_on(window, address)
+    window_system.allow_camera(window, address, lambda: config["camera"])
     webview.start(api._attach, window, gui=window_system.ENGINE, localization=window_system.MENU)
 
 
