@@ -13,26 +13,35 @@ _YES = {"כן", "כן כן", "מאשר", "מאשרת", "אני מאשר", "אנ�
         "כן בבקשה", "כן תעשה", "כן תעשה את זה", "תעשה את זה", "קדימה", "כן קדימה", "בצע", "כן בצע"}
 _NO = {"לא", "לא לא", "בטל", "תבטל", "עזוב", "לא תודה", "ביטול", "לא מאשר", "עצור", "אל תעשה את זה"}
 
+BY_HAND = "פעולה כזאת מאשרים רק בכתב: כתוב כן בשורה שבחלון של דאוס."
+
 _pending: tuple[str, Callable[[], dict], float] | None = None
+_by_hand = False  # A voice in a video could say yes, so commands need a written one.
 
 
-def ask(question: str, action: Callable[[], dict]) -> dict:
-    global _pending
+def ask(question: str, action: Callable[[], dict], by_hand: bool = False) -> dict:
+    global _pending, _by_hand
+    _by_hand = by_hand
     _pending = (question, action, time.monotonic() + _SECONDS)
     return {"waiting_for_user": "the user is being asked to approve"}
 
 
 def question() -> str | None:
-    return f"{_pending[0]} אמור כן כדי לאשר." if _pending else None
+    if not _pending:
+        return None
+    return f"{_pending[0]} {BY_HAND if _by_hand else 'אמור כן כדי לאשר.'}"
 
 
-def answer(text: str) -> str | None:
+def answer(text: str, spoken: bool = False) -> str | None:
     """Handle the user's next words. Anything but a plain yes drops the action."""
     global _pending
     waiting, _pending = _pending, None
     words = " ".join(re.sub(r"[^\w\s]", " ", text).split()).removesuffix(" דאוס")
     if not waiting or time.monotonic() > waiting[2]:
         return None
+    if words in _YES and spoken and _by_hand:
+        _pending = waiting
+        return BY_HAND
     if words in _YES:
         failed = "error" in waiting[1]()
         # The action may need an approval of its own.

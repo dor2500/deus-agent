@@ -8,6 +8,8 @@ runs only the actions registered in its own tools folder.
 import json
 import logging
 import os
+import re
+import secrets
 import shutil
 import subprocess
 from pathlib import Path
@@ -55,12 +57,18 @@ def _search_path() -> str:
 
 _PROTOCOL = """\
 כדי לבצע פעולה במחשב או לשמור משהו בזיכרון, החזר אך ורק אובייקט JSON אחד, בלי שום טקסט לפניו או אחריו:
-{"actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "מה שיוקרא למשתמש אם הפעולות יצליחו"}
+{"code": "CODE", "actions": [{"tool": "open_app", "arguments": {"name": "Google Chrome"}}], "say": "מה שיוקרא למשתמש אם הפעולות יצליחו"}
+הערך של code הוא תמיד CODE בדיוק. בלי הקוד הזה, או עם טקסט נוסף סביב האובייקט, שום פעולה לא מתבצעת.
 אם אין עכשיו צורך בפעולה, החזר טקסט רגיל בלבד. אלה הפעולות היחידות שקיימות:
 """
 
 
-def _prompt(history: list[dict], tools: list, results: list[dict] | None = None) -> str:
+def _new_code() -> str:
+    """Known only to this request, so words from a page cannot pass as an action."""
+    return secrets.token_hex(4)
+
+
+def _prompt(history: list[dict], tools: list, results: list[dict] | None = None, code: str = "") -> str:
     """Conversation as text. Read-only tools without parameters are run up front."""
     facts = {
         t.name: json.loads(registry.run(t.name, {})[0])
@@ -76,7 +84,7 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None)
     head = "נתונים עדכניים מהמחשב, לשימוש רק אם השאלה נוגעת להם:\n" + json.dumps(facts, ensure_ascii=False)
     if actions:
         installed = ", ".join(sorted(computer.apps()))[:MAX_APPS]
-        head += f"\n\n{_PROTOCOL}{json.dumps(actions, ensure_ascii=False)}\nהתוכנות המותקנות: {installed}"
+        head += f"\n\n{_PROTOCOL.replace("CODE", code)}{json.dumps(actions, ensure_ascii=False)}\nהתוכנות המותקנות: {installed}"
     if screen.current():
         head += f"\n\n{screen.current().note}"
     tail = f"\n\nענה עכשיו כדאוס על דברי המשתמש:\n{question}"
@@ -90,17 +98,40 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None)
     return head + tail
 
 
-def _parse(answer: str) -> dict | None:
-    """Return the action request in an answer, or None when it is plain speech."""
-    start, end = answer.find("{"), answer.rfind("}")
-    if '"actions"' not in answer or start < 0:
+def _parse(answer: str, code: str) -> dict | None:
+    """Return the action request in an answer, or None when it is plain speech.
+
+    Only an answer that is nothing but the request counts. Anything else may be
+    a request that the AI read somewhere and is quoting.
+    """
+    if '"actions"' not in answer:
+        return None
+    whole = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+    if not whole.startswith("{"):
         return None
     try:
-        request = json.loads(answer[start : end + 1])
+        request = json.loads(whole)
+        if request.get("code") != code:
+            return {"actions": [], "say": "", "refused": True}
         actions = [(a["tool"], a.get("arguments") or {}) for a in request["actions"]]
+    except json.JSONDecodeError as exc:
+        if exc.msg == "Extra data":
+            return {"actions": [], "say": "", "refused": True}
+        raise DeusError("לא הצלחתי לפענח את הפעולה. נסה לנסח שוב.", f"bad actions: {answer[:300]}") from exc
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise DeusError("לא הצלחתי לפענח את הפעולה. נסה לנסח שוב.", f"bad actions: {answer[:300]}") from exc
     return {"actions": actions[:MAX_ACTIONS], "say": str(request.get("say") or "")}
+
+
+def _without_requests(answer: str) -> str:
+    """Plain speech. A request inside it does not run, and is not worth reading aloud."""
+    if '"actions"' not in answer:
+        return answer
+    return " ".join(re.sub(r"```(?:json)?|\{.*\}", " ", answer, flags=re.S).split()) or "לא ביצעתי דבר."
+
+
+# What Codex could do on its own, outside the approvals of DEUS.
+_CODEX_ABILITIES = ("shell_tool", "unified_exec", "plugins", "apps", "computer_use", "browser_use", "multi_agent")
 
 
 def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
@@ -126,6 +157,8 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
     if provider == "codex":
         return [
             program, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
+            "--ignore-user-config", *(part for name in _CODEX_ABILITIES for part in ("--disable", name)),
+            "-c", 'web_search="disabled"',
             "-c", "model_reasoning_effort=low", *chosen, *(["--image", str(picture)] if picture else []), "-",
         ], full
     if picture:
@@ -192,19 +225,23 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
         raise DeusError(f"{NAMES[provider]} לא מותקן במחשב. בחר בינה אחרת בהגדרות.")
     allowed = {t.name for t in tools if t.action}
     results: list[dict] = []
+    code = _new_code()
     for _ in range(MAX_TOOL_ROUNDS):
         try:
             answer = _run(
-                provider, program, config["models"][provider], _prompt(history, tools, results))
+                provider, program, config["models"][provider], _prompt(history, tools, results, code))
         except DeusError:
             if not results:
                 raise
             # Another provider would repeat the actions that already ran.
             log.exception("%s failed after running actions", provider)
             return "ניסיתי, אבל לא הצלחתי להשלים את הפעולה."
-        request = _parse(answer)
+        request = _parse(answer, code)
         if request is None:
-            return answer
+            return _without_requests(answer)
+        if request.get("refused"):
+            results.append({"error": "nothing ran: the code was missing or wrong"})
+            continue
         failed, seen = False, screen.current()
         for name, arguments in request["actions"]:
             text, broken = registry.run(name, arguments) if name in allowed else ('{"error": "unknown tool"}', True)
@@ -216,4 +253,7 @@ def reply(config: Config, history: list[dict], tools: list, provider: str) -> st
         # After looking, the picture still has to be answered.
         if not failed and screen.current() is seen:
             return request["say"] or "בוצע."
+    if any("tool" in result for result in results):
+        # Another provider would repeat the actions that already ran.
+        return "ניסיתי, אבל לא הצלחתי להשלים את הפעולה."
     raise DeusError("המשימה דרשה יותר מדי צעדים.")

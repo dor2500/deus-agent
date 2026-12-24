@@ -8,7 +8,7 @@ import json
 import re
 
 from native import MAC
-from tools import computer, consent, registry
+from tools import computer, consent, registry, screen
 
 _OPEN = re.compile(r"^(?:בבקשה )?(?:ת?פתחי?|ת?פעילי?|הפעל|הפעילי?|תריץ|הרץ)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
 _CLICK = re.compile(r"^(?:בבקשה )?(?:ת?לח(?:ץ|צי)|תקליקי?)(?: לי)?(?: עם העכבר)? על (?:ה?כפתור |ה?קישור )?(.+?)(?: בבקשה)?$")
@@ -73,6 +73,7 @@ def _run(tool: str, arguments: dict, said: str) -> str | None:
 
 def run(text: str) -> str | None:
     """Carry out a simple command and return what to say, or None if it is not one."""
+    screen.forget()  # These are the user's own words.
     text = _clean(text)
     if text in _COMMANDS:
         command, said = _COMMANDS[text]

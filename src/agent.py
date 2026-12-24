@@ -194,11 +194,12 @@ class Agent:
                 return
             history = self.memory.recent(CONTEXT_MESSAGES) + [{"role": "user", "content": text}]
             registry.load_all()
-            answer = consent.answer(text) or shortcuts.run(text) or brain.think(self.config, history)
+            answer = consent.answer(text, spoken=wav is not None) or shortcuts.run(text) or brain.think(self.config, history)
+            looked, screen.looked = screen.looked, False
             with self._lock:
                 if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
                     return
-                self.memory.add_exchange(text, answer)
+                self.memory.add_exchange(text, answer, looked)
             self._speak(turn, answer)
         except Exception as exc:
             self._fail(turn, exc)

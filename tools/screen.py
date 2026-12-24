@@ -23,6 +23,9 @@ GUARDED = {
     "open_website": "לפתוח את {}?",
     "type_text": 'להקליד "{}"?',
     "remember": 'לזכור "{}"?',
+    "forget": 'לשכוח "{}"?',
+    "set_user_name": "לקרוא לך {}?",
+    "play_in_app": "לנגן: {}?",
 }
 _ASKS = re.compile(
     r"(?:על|את|ב)[ \-]?(?:ה)?(?:מסך|צג)(?! הבית| מלא)"
@@ -48,6 +51,8 @@ _monitors = eyes.monitors
 _capture = eyes.capture
 on_look: Callable[[], None] = lambda: None
 _picture: Picture | None = None
+_outside = False
+looked = False  # Whether the last request used a picture. The answer to it is remembered as such.
 
 
 def current() -> Picture | None:
@@ -55,15 +60,25 @@ def current() -> Picture | None:
     return _picture
 
 
-def begin(text: str) -> None:
+def outside() -> bool:
+    """Whether the AI may be reading words that somebody else wrote."""
+    return _outside or _picture is not None
+
+
+def mark_outside() -> None:
+    global _outside
+    _outside = True
+
+
+def begin(text: str, outside: bool = False) -> None:
     """Forget the last picture. Look at once when the user clearly asks about the screen."""
-    global _picture
+    global _picture, _outside, looked
     from tools import camera
 
-    _picture = None
+    _picture, _outside, looked = None, outside, False
     try:
         if camera.asked(text):
-            camera.look_through_camera()
+            camera.look()
         elif _ASKS.search(text) and not _NOT_A_LOOK.search(text):
             look_at_screen("other" if _OTHER.search(text) else "front")
     except OSError:
@@ -71,13 +86,13 @@ def begin(text: str) -> None:
 
 
 def attach(picture: Picture) -> None:
-    global _picture
-    _picture = picture
+    global _picture, looked
+    _picture, looked = picture, True
 
 
 def forget() -> None:
-    global _picture
-    _picture = None
+    global _picture, _outside
+    _picture, _outside = None, False
 
 
 @tool(

@@ -13,7 +13,7 @@ from functools import wraps
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
 from native import hands
-from native.control import SEARCH_FIELD, Control
+from native.control import ENTER_FIELD, Control
 from tools import computer, consent
 from tools.registry import tool
 
@@ -21,9 +21,13 @@ log = logging.getLogger(__name__)
 
 _RISKY = re.compile(
     r"\b(delete|remove|erase|format|uninstall|install|buy|purchase|pay|order|checkout|subscribe now|donate|"
-    r"send|submit|publish|post|transfer|confirm|accept|agree|allow|approve|yes|ok|sign out|log out|shut ?down|restart)\b"
+    r"send|submit|publish|post|transfer|confirm|accept|agree|allow|approve|authori[sz]e|grant|yes|ok|sign out|log out|shut ?down|restart|"
+    r"run|run anyway|keep|download|turn off|disable|reset|empty)\b"
     r"|מחק|מחיק|הסר|התקנ|התקן|קני|קנה|רכוש|רכיש|של[םמ]|תשלום|הזמ[ןנ]|תרומ|תרום|שלח|שליח|הגש|פרסם|פרסום|העבר"
-    r"|אשר|אישור|מסכי[םמ]|אפשר גישה|^כן$|התנתק|כיבוי|הפעלה מחדש", re.I)
+    r"|אשר|אישור|מסכי[םמ]|אפשר גישה|^כן$|התנתק|כיבוי|הפעלה מחדש|הפעל בכל זאת|הורד(?!ות)|השבת|איפוס|אפס|רוקן|ריקון", re.I)
+# After looking at a screen, these ask first too.
+_RISKY_OUTSIDE = re.compile(r"\b(open|continue|sign in|log ?in)\b|פתח|המשך|התחבר|כבה", re.I)
+_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 _STYLES = ("רוק ישראלי", "פופ ישראלי", "מזרחית", "שירי ארץ ישראל", "רוק", "פופ", "סול ו-R&B", "ג'אז",
            "אלקטרוני", "היפ הופ", "פולק", "דיסקו", "אינדי", "לטיני")
@@ -42,6 +46,26 @@ _mouse = hands.mouse
 _write = hands.write
 _strike = hands.strike
 _focused_field = hands.focused_field
+
+
+def _outside() -> bool:
+    from tools import screen
+
+    return screen.outside()
+
+
+def _is_risky(name: str) -> bool:
+    return bool(_RISKY.search(name) or (_outside() and _RISKY_OUTSIDE.search(name)))
+
+
+def is_command_window(window: tuple[int, str, str]) -> bool:
+    """A window made for commands. Windows hides direction marks in its Hebrew titles."""
+    return window[2].casefold() in hands.COMMAND_WINDOWS or _MARKS.sub("", window[1]).strip() in ("Run", "הפעלה")
+
+
+def runs_commands(window: tuple[int, str, str]) -> bool:
+    """Whether text typed in this window may run as a command."""
+    return is_command_window(window) or window[2].casefold() in hands.LAUNCHERS
 
 
 def _needs_hands(function):
@@ -95,7 +119,7 @@ def click_on(label: str, how: str = "left") -> dict:
         if not control:
             return {"error": "nothing with that label is visible in the window in front"}
         # Long names are page content, such as a headline, and not a command button.
-        risky = _RISKY.search(label) or (len(control.name) < 40 and _RISKY.search(control.name))
+        risky = _is_risky(label) or ((len(control.name) < 40 or control.button) and _is_risky(control.name))
         if not risky or how in ("right", "move"):
             return _mouse(window[0], control, how) or {"done": label}
 
@@ -145,8 +169,9 @@ def type_text(text: str) -> dict:
     window = _front_window()
     if not text or not window:
         return {"error": "no text, or no window is open"}
-    if window[2].casefold() in hands.COMMAND_WINDOWS or window[1] in ("Run", "הפעלה"):
-        return consent.ask(f"להקליד בחלון פקודות: {text[:120]}?", lambda: _type(window[0], text))
+    if runs_commands(window):
+        shown = text if len(text) <= 120 else f"{text[:80]} ... {text[-40:]}"
+        return consent.ask(f"להקליד בחלון שיכול להפעיל פקודות: {shown}?", lambda: _type(window[0], text), by_hand=True)
     return _type(window[0], text)
 
 
@@ -171,14 +196,22 @@ def press_keys(keys: str) -> dict:
     if not window:
         return {"error": "no window is open"}
     safe = combo in hands.SAFE_COMBOS or combo in hands.SAFE_PLAIN
-    if window[2].casefold() in hands.COMMAND_WINDOWS:
+    commands = runs_commands(window)
+    if is_command_window(window):
         safe = combo in ("esc", "up", "down", "left", "right")
     elif combo == "enter":
         # Enter searches in a search or address field. Elsewhere it may send or approve.
-        safe = _focus(window[0]) and bool(SEARCH_FIELD.search(_focused_field()[1]))
+        safe = not commands and _focus(window[0]) and bool(ENTER_FIELD.search(_focused_field()[1]))
+    elif combo in hands.PASTE:
+        # What was copied may be a command, or something private on its way to a page.
+        safe = not commands and not _outside()
+    elif combo == "space":
+        # Space presses the active button.
+        safe = _focus(window[0]) and not _is_risky(_focused_field()[1])
     if safe:
         return _press_in(window[0], names)
-    return consent.ask(f"ללחוץ על {combo.replace('+', ' ')} בחלון הקדמי?", lambda: _press_in(window[0], names))
+    return consent.ask(f"ללחוץ על {combo.replace('+', ' ')} בחלון הקדמי?", lambda: _press_in(window[0], names),
+                       by_hand=commands or combo == "win+r")
 
 
 def _shows(window: int, song: str) -> bool:

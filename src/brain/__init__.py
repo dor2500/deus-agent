@@ -12,6 +12,10 @@ log = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 4
 RETRY_SECONDS = 600
+# An answer about a picture may repeat words from it. It stays for the next questions, while
+# sensitive actions ask first, and is then left out.
+OUTSIDE_MESSAGES = 6
+_LEFT_OUT = "(תיארתי מה שראיתי בתמונה.)"
 _failed_at: dict[str, float] = {}
 
 
@@ -52,7 +56,12 @@ def _ask(provider: str, config: Config, history: list[dict]) -> str:
 
 def think(config: Config, history: list[dict]) -> str:
     """history is a list of {"role", "content"} that ends with the new user message."""
-    screen.begin(history[-1]["content"])
+    recent = len(history) - 1 - OUTSIDE_MESSAGES
+    outside = any(m.get("outside") for m in history[max(recent, 0):])
+    history = [{"role": m["role"],
+                "content": _LEFT_OUT if m.get("outside") and index < recent else m["content"]}
+               for index, m in enumerate(history)]
+    screen.begin(history[-1]["content"], outside)
     try:
         return _think(config, history)
     finally:

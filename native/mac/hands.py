@@ -30,8 +30,11 @@ _MESSAGE_SECONDS = 1.5
 # Programs where typed text can run as a command.
 COMMAND_WINDOWS = {
     "terminal", "iterm", "iterm2", "warp", "alacritty", "kitty", "wezterm", "hyper", "ghostty", "tabby",
-    "script editor",
+    "script editor", "python", "idle",
 }
+# Ordinary programs with a place that runs what is typed.
+LAUNCHERS = {"finder", "spotlight", "alfred", "raycast", "visual studio code", "code", "cursor", "windsurf", "xcode"}
+PASTE = {"cmd+v"}
 # Physical keys of a US keyboard. macOS uses these for shortcuts in Hebrew too.
 KEYS = {
     "cmd": 55, "shift": 56, "alt": 58, "ctrl": 59,
@@ -196,7 +199,7 @@ def controls(window: int, links_only: bool = False) -> list[Control]:
             continue
         if box[2] - box[0] > 3 and box[3] - box[1] > 3:
             name = _text(item) or ("Search" if item["AXSubrole"] == "AXSearchField" else _inner_text(item))
-            result.append(Control(name, str(item["AXURL"] or ""), box, role in _FIELDS))
+            result.append(Control(name, str(item["AXURL"] or ""), box, role in _FIELDS, role == "AXButton"))
     return result
 
 

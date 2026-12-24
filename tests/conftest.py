@@ -44,6 +44,8 @@ def bare_computer(tmp_path, monkeypatch):
     monkeypatch.setattr(pointer, "_top_window", lambda: None)
     monkeypatch.setattr(pointer, "_real_pixels", nullcontext)
     monkeypatch.setattr(consent, "_pending", None)
+    monkeypatch.setattr(screen, "_outside", False)
+    monkeypatch.setattr(local_cli, "_new_code", lambda: "c0de")
     monkeypatch.setattr(computer, "_read_start_menu", lambda: START_MENU)
     monkeypatch.setattr(computer, "_apps", {})
     monkeypatch.setattr(brain, "_failed_at", {})

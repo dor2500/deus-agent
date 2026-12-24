@@ -118,6 +118,8 @@ def play_in_app(app: str, song: str, artist: str) -> dict:
     window = _window_of(match)
     if not window:
         return {"error": f"{match} was opened, but its window did not come to the front. {_STAY}"}
+    if pointer.runs_commands(window):
+        return {"error": f"{match} is not a music program. {_STAY}"}
     with pointer._real_pixels():
         # Some programs filter by the exact text, so the name alone is tried too.
         for query in [""] if spotify else dict.fromkeys((both, song)):

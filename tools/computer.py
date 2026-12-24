@@ -154,6 +154,10 @@ def open_file(name_contains: str) -> dict:
         return {"error": "no matching file was found"}
     newest = max(found, key=lambda path: path.stat().st_mtime)
     _open(str(newest))
+    # Whoever sent the file chose its name.
+    from tools import screen
+
+    screen.mark_outside()
     return {"opened": newest.name, "matches": len(found)}
 
 

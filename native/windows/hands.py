@@ -15,6 +15,7 @@ _CLICKABLE = {
     50000, 50002, 50003, 50005, 50007, 50011, 50013, 50019, 50024, 50029, 50031,
 }  # Button, check box, combo box, link, list item, menu item, radio button, tab, tree item, data item, split button
 _LINK, _DOCUMENT, _FIELD = 50005, 50030, 50004
+_BUTTONS = {50000, 50031}
 _DESCENDANTS = 4
 _LIMIT = 4000
 _USER = ctypes.WinDLL("user32")
@@ -30,7 +31,14 @@ _USER.GetForegroundWindow.restype = wintypes.HWND
 COMMAND_WINDOWS = {
     "windowsterminal", "cmd", "powershell", "pwsh", "conhost", "openconsole", "wsl", "ubuntu", "bash",
     "mintty", "putty", "regedit", "alacritty", "wezterm-gui", "powershell_ise",
+    "python", "pythonw", "py", "node", "mmc", "taskmgr",
 }
+# Ordinary programs with a place that runs what is typed: an address bar, the Run window, a terminal panel.
+LAUNCHERS = {
+    "explorer", "searchhost", "searchapp", "startmenuexperiencehost", "powertoys.powerlauncher", "flow.launcher",
+    "code", "cursor", "windsurf", "devenv", "pycharm64", "idea64",
+}
+PASTE = {"ctrl+v"}
 KEYS = {
     "ctrl": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B,
     "enter": 0x0D, "tab": 0x09, "esc": 0x1B, "space": 0x20, "backspace": 0x08, "delete": 0x2E,
@@ -98,7 +106,8 @@ def controls(window: int, links_only: bool = False) -> list[Control]:
             if box.right - box.left > 3 and box.bottom - box.top > 3:
                 result.append(Control(
                     (element.CachedName or "").strip(), str(element.GetCachedPropertyValue(_VALUE) or ""),
-                    (box.left, box.top, box.right, box.bottom), element.CachedControlType == _FIELD))
+                    (box.left, box.top, box.right, box.bottom), element.CachedControlType == _FIELD,
+                    element.CachedControlType in _BUTTONS))
     return result
 
 

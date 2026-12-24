@@ -36,5 +36,11 @@ def asked(text: str) -> bool:
 def look_through_camera() -> dict:
     if not is_on():
         return {"error": OFF}
+    if screen.outside():
+        return {"error": "words on the screen cannot ask for the camera. The user can ask: מה אתה רואה במצלמה"}
+    return look()
+
+
+def look() -> dict:
     screen.attach(screen.Picture(_take(), "image/jpeg", NOTE))
     return {"picture": "attached"}

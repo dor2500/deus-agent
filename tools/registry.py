@@ -73,7 +73,7 @@ def run(name: str, arguments: dict) -> tuple[str, bool]:
     try:
         from tools import screen
 
-        if name in screen.GUARDED and screen.current():
+        if name in screen.GUARDED and screen.outside():
             value = " ".join(str(v) for v in arguments.values())
             return json.dumps(consent.ask(
                 screen.GUARDED[name].format(value), lambda: entry.function(**arguments))), False

@@ -4,9 +4,13 @@ Everything is stored on this computer. The AI that answers receives it as part
 of the instructions, and the user can see and delete each item in the settings.
 """
 
+import re
+
 from tools.registry import tool
 
-MAX_NAME = 40
+MAX_NAME = 30
+_WORD = r"[^\W\d_](?:[^\W\d_]|['\"׳״-])*"
+_NAME = re.compile(f"{_WORD}(?: {_WORD}){{0,2}}")
 MAX_FACT = 150
 MAX_FACTS = 40
 
@@ -39,9 +43,10 @@ def describe() -> str:
 @tool("set_user_name", "Save the user's name when they say what to call them.",
       {"name": {"type": "string"}}, action=True)
 def set_user_name(name: str) -> dict:
-    name = " ".join(name.split())[:MAX_NAME]
-    if not name:
-        return {"error": "empty name"}
+    name = " ".join(name.split())
+    # The name becomes part of the instructions, so it has to look like one.
+    if not _NAME.fullmatch(name) or len(name) > MAX_NAME:
+        return {"error": "that is not a name"}
     _config.update({"user_name": name})
     return {"done": True}
 

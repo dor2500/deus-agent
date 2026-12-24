@@ -134,7 +134,7 @@ def scripted_cli(monkeypatch, *answers):
 
 
 def request(tool, **arguments):
-    return json.dumps({"actions": [{"tool": tool, "arguments": arguments}], "say": "פתחתי."}, ensure_ascii=False)
+    return json.dumps({"code": "c0de", "actions": [{"tool": tool, "arguments": arguments}], "say": "פתחתי."}, ensure_ascii=False)
 
 
 def test_spoken_request_becomes_an_action(config, monkeypatch, bare_computer):
@@ -163,7 +163,7 @@ def test_unknown_tool_is_refused(config, monkeypatch, bare_computer):
 
 def test_failure_after_an_action_does_not_repeat_it(config, monkeypatch, bare_computer):
     config.update({"api_keys": {"gemini": "k"}})
-    actions = json.dumps({"actions": [
+    actions = json.dumps({"code": "c0de", "actions": [
         {"tool": "open_app", "arguments": {"name": "Google Chrome"}},
         {"tool": "open_app", "arguments": {"name": "Photoshop"}}], "say": "x"})
     scripted_cli(monkeypatch, actions, "")

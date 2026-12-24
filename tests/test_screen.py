@@ -38,7 +38,7 @@ def test_picture_is_forgotten_after_the_request(eyes, config, monkeypatch):
 
 
 def test_ai_may_look_and_then_answers(eyes, config, monkeypatch):
-    answers = [json.dumps({"actions": [{"tool": "look_at_screen", "arguments": {"monitor": "front"}}], "say": "מסתכל"}),
+    answers = [json.dumps({"code": "c0de", "actions": [{"tool": "look_at_screen", "arguments": {"monitor": "front"}}], "say": "מסתכל"}),
                "יש שם שגיאה."]
     pictures = []
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
