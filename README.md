@@ -14,6 +14,10 @@
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
 - **קוראים לו והוא מתעורר:** "דאוס", "היי דאוס", "שלום דאוס", "בוקר טוב דאוס", "דאוס, אתה שם?". אפשר לכבות בהגדרות.
 - **ליד השעון:** מזעור מוריד את דאוס לסמל ליד השעון (במק, לשורת התפריטים). הוא ממשיך להאזין משם וחוזר כשקוראים לו.
+- **עוצרים אותו באמצע:** "דאוס, עצור" או "די", גם בזמן שהוא מדבר (Windows). אפשר גם לעבור ישר לבקשה חדשה.
+- **תזכורות, טיימרים ושגרות:** "תזכיר לי בעוד עשר דקות", ומשפט אחד שלימדת אותו, כמו "בוקר טוב", שמפעיל כמה פעולות.
+- **יומן, מייל והבית:** קורא את היומן והמייל ושולט במכשירי Tuya, רק אם חיברת אותם. מייל נשלח רק אחרי אישור בכתב. [איך מחברים](https://dor2500.github.io/deus-agent/guide.html#connections).
+- **מזג אוויר ומשימות של כמה שלבים:** בודק, ממשיך לפי התוצאה, ועוצר לשאול כשצריך.
 - **מצלמה:** מדליקים בהגדרות ושואלים "מה אתה רואה?" או "מה אני מחזיק ביד?". כבויה כברירת מחדל.
 - **שליטה במחשב:** פותח וסוגר תוכנות, פותח אתרים, תיקיות וקבצים, ושולט בקול, במוזיקה ובנעילה.
 - **עיניים:** "מה כתוב לי על המסך?", "מה הבעיה פה?". דאוס מצלם את המסך רק כשהבקשה נוגעת לו, ועונה לפי מה שהוא רואה.
@@ -50,7 +54,7 @@
 
 ## פרטיות
 
-כשההתעוררות פועלת, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו נשמע כמו פנייה לדאוס נמחק מהזיכרון מיד. כשנשמע רק השם, המשפט מתומלל כדי לוודא שפנו אליו, ונמחק אם לא. מי שבחר בזיהוי דיבור מקוון שולח גם אותו לשירות שבחר. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח. כשמבקשים מדאוס להסתכל על המסך, או כשהבקשה דורשת זאת, צילום של אותו מסך נשלח לבינה שעונה. דאוס לא שומר אותו, וכיתוב "מסתכל על המסך" מופיע בזמן הצילום. כדאי לסגור קודם סיסמאות ומידע פרטי. גם תמונה מהמצלמה נשלחת לבינה שעונה ולא נשמרת. המצלמה נפתחת לכמה שניות בלבד, ומה שהיא רואה מופיע על המסך. לחיצה על כפתורים לפי שמם נעשית במחשב בלבד, ורק שם של כפתור שדורש אישור נכנס לשיחה. כמה פעמים ביום דאוס בודק מול GitHub אם יש גרסה חדשה.
+כשההתעוררות פועלת, המיקרופון מאזין ברקע. ההאזנה מתבצעת כולה במחשב, ומה שאינו נשמע כמו פנייה לדאוס נמחק מהזיכרון מיד. כשנשמע רק השם, המשפט מתומלל כדי לוודא שפנו אליו, ונמחק אם לא. מי שבחר בזיהוי דיבור מקוון שולח גם אותו לשירות שבחר. שמות התוכנות המותקנות נשלחים לבינה, כדי שתדע מה אפשר לפתוח. כשמבקשים מדאוס להסתכל על המסך, או כשהבקשה דורשת זאת, צילום של אותו מסך נשלח לבינה שעונה. דאוס לא שומר אותו, וכיתוב "מסתכל על המסך" מופיע בזמן הצילום. כדאי לסגור קודם סיסמאות ומידע פרטי. גם תמונה מהמצלמה נשלחת לבינה שעונה ולא נשמרת. המצלמה נפתחת לכמה שניות בלבד, ומה שהיא רואה מופיע על המסך. לחיצה על כפתורים לפי שמם נעשית במחשב בלבד, ורק שם של כפתור שדורש אישור נכנס לשיחה. כשדאוס מדבר, המיקרופון פתוח כדי שאפשר יהיה לעצור אותו, וגם ההאזנה הזאת כולה במחשב. שם העיר ששאלת על מזג האוויר שלה נשלח ל-Open-Meteo. אירועים, מיילים ומצב מכשירי הבית נקראים רק אם חיברת אותם וביקשת, ונשלחים לבינה שעונה. כמה פעמים ביום דאוס בודק מול GitHub אם יש גרסה חדשה.
 
 ההקלטה מתומללת במחשב, אלא אם בחרת בזיהוי דיבור עם מפתח. השיחה נשלחת לבינה שעונה, דרך החשבון שלך בה, יחד עם השם שלך, הדברים שדאוס זוכר עליך, השעה ומצב הזיכרון, הדיסק והסוללה. עם Ollama הכול נשאר במחשב. הקול נוצר במחשב. טקסט התשובות נשלח לשירות הדיבור של Microsoft רק אם בחרת בקול מקוון, או כשהקול המקומי עוד לא הורד או נכשל. ההגדרות, ההיסטוריה והיומן נשמרים ב-`%LOCALAPPDATA%\DEUS`, וב-Mac ב-`~/Library/Application Support/DEUS`.
 
@@ -113,13 +117,17 @@ The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Sys
 
 `tools/screen.py` takes the picture, without the DEUS window, and keeps it only for the current request. Each provider in `src/brain` attaches it in its own format. Text on a screen can come from anyone, so after a look, opening a website, typing and remembering wait for a yes. `src/updates.py` reads the latest GitHub release, checks the SHA-256 of `DEUS-setup.exe` and runs it with `/UPDATE=1`.
 
-To add a tool that changes something, pass `action=True`, so it never runs on its own. To add a tool, create a module in `tools/`. It is discovered automatically:
+`src/audio/interrupt.py` listens while DEUS speaks. The page sends the microphone together with what it plays, and `src/audio/echo.py` subtracts one from the other with an adaptive filter; a browser's own echo removal also removes the user when both talk. The small model looks for the name or a stop word, and the Hebrew model confirms it.
+
+`src/clock.py` speaks reminders. A routine (`tools/routines.py`) may contain only a short list of harmless actions, and is matched by its exact phrase, without the AI. `tools/agenda.py` reads an iCal address, `tools/mailbox.py` opens the inbox read-only, and `tools/home.py` uses the Tuya cloud. What they return was written by other people, so it counts as outside content, like text on the screen.
+
+To add a tool that changes something, pass `action=True`, so it never runs on its own; add `reads=True` if its result is the answer. To add a tool, create a module in `tools/`. It is discovered automatically:
 
 ```python
 from tools.registry import tool
 
-@tool("get_weather", "Get the current weather in a city.", {"city": {"type": "string"}})
-def get_weather(city: str) -> dict:
+@tool("get_population", "The population of a city.", {"city": {"type": "string"}})
+def get_population(city: str) -> dict:
     ...
 ```
 
