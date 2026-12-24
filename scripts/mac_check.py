@@ -66,6 +66,8 @@ def keychain():
     stored = secrets.encrypt("test-value-1")
     assert "test-value" not in stored and secrets.decrypt(stored) == "test-value-1"
     assert secrets.encrypt("test-value-1") == stored and secrets.decrypt(secrets.PREFIX + "missing") == ""
+    secrets.delete("test-value-1")
+    assert secrets.decrypt(stored) == "", "an erased key is still in the Keychain"
 
 
 @check
