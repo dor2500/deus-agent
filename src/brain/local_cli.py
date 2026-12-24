@@ -158,7 +158,7 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
         return [
             program, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
             "--ignore-user-config", *(part for name in _CODEX_ABILITIES for part in ("--disable", name)),
-            "-c", 'web_search="disabled"',
+            "-c", 'web_search="disabled"', "-c", "agents.enabled=false",
             "-c", "model_reasoning_effort=low", *chosen, *(["--image", str(picture)] if picture else []), "-",
         ], full
     if picture:
