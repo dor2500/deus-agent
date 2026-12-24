@@ -10,7 +10,7 @@
 
 ## מה יש בו
 
-- **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול טבעי שנוצר במחשב. אפשר לבחור בין דויד, אדם, מיכאל ונועה.
+- **שיחה קולית בעברית:** זיהוי דיבור, תשובה קצרה באופי של דאוס, והקראה בקול מקורי, עמוק ומתכתי, שנוצר במחשב. אפשר לבחור גם בדויד, אדם, מיכאל או נועה.
 - **עין חיה:** גלים לפי עוצמת המיקרופון, קשתות סריקה בזמן חשיבה, אקולייזר לפי הקול ואדום בזמן תקלה.
 - **קוראים לו והוא מתעורר:** "דאוס", "היי דאוס", "שלום דאוס", "בוקר טוב דאוס", "דאוס, אתה שם?". אפשר לכבות בהגדרות.
 - **ליד השעון:** מזעור מוריד את דאוס לסמל ליד השעון (במק, לשורת התפריטים). הוא ממשיך להאזין משם וחוזר כשקוראים לו.
@@ -131,5 +131,5 @@ The project website lives in `docs/` and is published at https://dor2500.github.
 
 - The bundled Assistant font: [SIL Open Font License](assets/fonts/OFL.txt).
 - [BlueTTS](https://pypi.org/project/blue-onnx/) and the BlueV3 models: MIT. The audio decoder derives from Supertonic 3 by Supertone Inc. and is under [BigScience OpenRAIL-M](https://huggingface.co/notmax123/BlueV3-onnx/blob/main/LICENSES.md), whose use restrictions also apply to the voice in DEUS.
-- The voices are style tokens computed from [LibriTTS-R](https://www.openslr.org/141/) speakers 708 (david), 8088 (adam), 7228 (michael) and 1088 (noa): CC BY 4.0, Y. Koizumi et al., 2023.
+- The voices are style tokens computed from [LibriTTS-R](https://www.openslr.org/141/) speakers 708 (david), 8088 (adam), 7228 (michael) and 1088 (noa): CC BY 4.0, Y. Koizumi et al., 2023. The DEUS voice is a changed version: a blend of david and michael with effects.
 - [RenikudPlus](https://huggingface.co/notmax123/RenikudPlus) Hebrew pronunciation: Apache-2.0. polyg2p English pronunciation: Apache-2.0, with data from the CMU Pronouncing Dictionary. Its notices are downloaded with the models.

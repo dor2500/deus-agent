@@ -2,7 +2,7 @@
 // add ?state=thinking (or any state) to preview it.
 
 const mockSettings = {
-  provider: "auto", stt_provider: "auto", speaker: "david", volume: 0.85,
+  provider: "auto", stt_provider: "auto", speaker: "deus", volume: 0.85,
   speech_rate: 0, metallic: false, wake_word: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], microphone: "", always_on_top: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   local_speech: true, missing_mb: 0, system_voice: true, mac: false,

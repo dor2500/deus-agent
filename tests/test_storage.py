@@ -58,4 +58,4 @@ def test_voice_from_an_older_version_gives_way_to_the_new_one(tmp_path):
     path = tmp_path / "config.json"
     path.write_text(json.dumps({"voice": "windows", "robotic": True, "volume": 0.4}), encoding="utf-8")
     config = Config(path)
-    assert (config["speaker"], config["metallic"], config["volume"]) == ("david", False, 0.4)
+    assert (config["speaker"], config["metallic"], config["volume"]) == ("deus", False, 0.4)

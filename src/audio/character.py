@@ -2,7 +2,7 @@
 
 It starts from a blend of two synthetic speakers. This module lowers the blend and
 gives it the body of a machine: a second, deeper layer, a metal resonance, a slow
-beat, and a small dark room. The recipes differ only in how far they go.
+beat, and a small dark room.
 """
 
 from dataclasses import dataclass
@@ -24,14 +24,8 @@ class Recipe:
     room: float        # Level of the reverberation.
 
 
-RECIPES = {
-    "calm": Recipe(0.55, 1.6, 0.93, 0.16, 0.22, 0.12, 0.00, 0.10),
-    "machine": Recipe(0.45, 1.8, 0.92, 0.20, 0.34, 0.30, 0.14, 0.13),
-    "vast": Recipe(0.35, 2.8, 0.90, 0.34, 0.26, 0.18, 0.05, 0.22),
-}
-
-
-RECIPE = RECIPES["machine"]
+RECIPE = Recipe(blend=0.45, depth=1.8, pace=0.92, under=0.20,
+                twin=0.34, metal=0.30, beat=0.14, room=0.13)
 
 
 def ratio(recipe: Recipe) -> float:

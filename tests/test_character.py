@@ -6,9 +6,8 @@ from src.audio import character
 RATE = 44100
 
 
-@pytest.mark.parametrize("name", character.RECIPES)
-def test_voice_gets_deeper_slower_and_stays_clean(name):
-    recipe = character.RECIPES[name]
+def test_voice_gets_deeper_slower_and_stays_clean():
+    recipe = character.RECIPE
     n = np.arange(RATE)
     tone = 0.2 * np.sin(2 * np.pi * 150 * n / RATE)
     out = character.apply(tone, RATE, recipe)

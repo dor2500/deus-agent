@@ -18,7 +18,7 @@ import numpy as np
 
 from src import downloads
 from src.audio import character
-from src.config import LOCAL_VOICES, OWN_VOICE
+from src.config import OWN_VOICE
 from src.paths import data_dir
 
 log = logging.getLogger(__name__)
@@ -108,7 +108,7 @@ def _load():
 
         _engine = BlueTTS(
             onnx_dir=str(_folder() / "onnx"),
-            style_json=str(_folder() / "voices" / f"{LOCAL_VOICES[0]}.json"))
+            style_json=str(_folder() / "voices" / "david.json"))
         log.info("Local voice loaded")
     return _engine
 
@@ -155,7 +155,7 @@ def preload() -> None:
     """Load and warm up in the background, so the first answer is not slower."""
     def work():
         try:
-            synthesize("שלום.", LOCAL_VOICES[0])
+            synthesize("שלום.", OWN_VOICE)
         except Exception:
             log.exception("Local voice could not be loaded")
 
