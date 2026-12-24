@@ -31,5 +31,6 @@
   "wake_word": true,
   "camera": false,
   "user_name": "",
-  "always_on_top": false
+  "always_on_top": false,
+  "fullscreen": false
 }
