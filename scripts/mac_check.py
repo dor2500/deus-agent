@@ -269,7 +269,8 @@ HOME.mkdir(exist_ok=True)
 
 
 def launch() -> subprocess.Popen:
-    return subprocess.Popen([str(program)], env=plain, cwd="/")
+    with open(OUT / "deus-errors.txt", "a") as errors:
+        return subprocess.Popen([str(program)], env=plain, cwd="/", stdout=errors, stderr=errors)
 
 
 deus = launch()
@@ -278,7 +279,15 @@ deus = launch()
 @check
 def app_opens():
     started = time.monotonic()
-    found = wait_for("DEUS")
+    try:
+        found = wait_for("DEUS")
+    except AssertionError:
+        # What it shows and does instead.
+        picture("no-window")
+        print((OUT / "deus-errors.txt").read_text(errors="replace")[-3000:], flush=True)
+        stuck = subprocess.run(["/usr/bin/sample", str(deus.pid), "2", "-mayDie"], capture_output=True, text=True, timeout=60)
+        print(stuck.stdout[:9000], flush=True)
+        raise
     took = time.monotonic() - started
     time.sleep(8)
     picture("deus")
