@@ -58,6 +58,7 @@ class Agent:
         self._sure = True  # False when the wake phrase still needs the Hebrew model's word.
         self._interrupter = Interrupter(lambda level: emit("duck", level=level), self._interrupt)
         self._called = False  # Called without a request, so one is still expected.
+        self._unsaved: list[dict] = []  # The conversation of private mode. It is never written down.
 
     # -- Turn bookkeeping --------------------------------------------------
 
@@ -91,7 +92,8 @@ class Agent:
 
     def _fail(self, turn: int, error: Exception) -> None:
         if isinstance(error, DeusError):
-            log.warning("Turn failed: %s", error.detail or "configuration")
+            # The detail may quote the conversation.
+            log.warning("Turn failed: %s", "private mode" if self.config["private"] else error.detail or "configuration")
             message = str(error)
         else:
             log.error("Unexpected failure", exc_info=error)
@@ -106,13 +108,21 @@ class Agent:
             if self._wake:
                 self._wake.close()
                 self._wake = None
-            if self.config["wake_word"] and local_whisper.installed():
+            if self.config["wake_word"] and not self.config["muted"] and local_whisper.installed():
                 self._wake = WakeListener(
                     self.config["microphone"], self._wake_up,
                     lambda active: self._emit("wake_status", active=active))
                 self._wake.set_active(self.state is State.IDLE)
             else:
                 self._emit("wake_status", active=False)
+
+    def apply_privacy(self) -> None:
+        """Follow a change of private mode or of the microphone switch."""
+        with self._lock:
+            if not self.config["private"]:
+                self._unsaved = []
+            if self.config["muted"] and self.state is State.LISTENING:
+                self.cancel()
 
     def is_waking(self) -> bool:
         return self._wake is not None
@@ -130,6 +140,10 @@ class Agent:
 
     def listen(self, auto_stop: bool, take_lead: Callable[[], list] | None = None) -> None:
         with self._lock:
+            if self.config["muted"]:
+                turn = self._begin(State.IDLE)
+                self._advance(turn, None, ("notice", {"text": "המיקרופון מושתק. אפשר לכתוב לי, או להדליק אותו למטה."}))
+                return
             turn = self._begin(State.LISTENING)
             try:
                 stt.check(self.config)
@@ -186,7 +200,7 @@ class Agent:
 
     def hear(self, turn: int, blocks: list[str]) -> None:
         """Microphone audio that arrived while DEUS speaks."""
-        if self.state is State.SPEAKING and turn == self._turn:
+        if self.state is State.SPEAKING and turn == self._turn and not self.config["muted"]:
             for data in blocks:
                 self._interrupter.hear(turn, data)
 
@@ -205,7 +219,7 @@ class Agent:
     def speech_finished(self, turn: int) -> None:
         if self.state is State.SPEAKING:
             called, self._called = self._called, False
-            if self._advance(turn, State.IDLE) and (called or consent.question()):
+            if self._advance(turn, State.IDLE) and (called or consent.question()) and not self.config["muted"]:
                 self.listen(True)  # Hear the request, or the yes or no, without a wake phrase.
 
     # -- Worker ------------------------------------------------------------
@@ -238,7 +252,9 @@ class Agent:
                     return
             if not self._advance(turn, None, ("message", {"role": "user", "text": text})):
                 return
-            history = self.memory.recent(CONTEXT_MESSAGES) + [{"role": "user", "content": text}]
+            private = self.config["private"]
+            past = self._unsaved[-CONTEXT_MESSAGES:] if private else self.memory.recent(CONTEXT_MESSAGES)
+            history = past + [{"role": "user", "content": text}]
             registry.load_all()
             voice = _Voice(self, turn)
             answer = (self._approval(text, spoken or wav is not None, history) or self._routine(text) or shortcuts.run(text)
@@ -248,7 +264,11 @@ class Agent:
             with self._lock:
                 if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
                     return
-                self.memory.add_exchange(text, answer, looked)
+                if not private:
+                    self.memory.add_exchange(text, answer, looked)
+                elif self.config["private"]:
+                    self._unsaved += [{"role": "user", "content": text},
+                                      {"role": "assistant", "content": answer, "outside": looked}]
             voice.finish(answer)
         except Exception as exc:
             self._fail(turn, exc)

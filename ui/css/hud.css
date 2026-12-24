@@ -46,3 +46,9 @@
 .bottom-right option { background: #0a161d; color: var(--ink); }
 .volume { display: flex; align-items: center; gap: 8px; }
 .volume input { width: 96px; }
+
+#mute .slash { visibility: hidden; }
+#mute[aria-pressed="true"] { border-color: #ff6b80; color: #ff9aa8; }
+#mute[aria-pressed="true"] .slash { visibility: visible; }
+#private-badge { color: var(--accent); }
+#private-badge[hidden] { display: none; }

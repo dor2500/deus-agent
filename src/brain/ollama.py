@@ -23,6 +23,9 @@ def _models(config: Config) -> list[dict]:
         models = response.json()["models"]
     except (requests.RequestException, ValueError, KeyError) as exc:
         raise DeusError("Ollama לא פועל. הפעל אותו ונסה שוב.", f"ollama: {exc!r}") from exc
+    if config["local_only"]:
+        # Ollama lists models that run on its own servers next to the ones on this computer.
+        models = [m for m in models if not m.get("remote_host") and not m["name"].endswith(("cloud", ":cloud"))]
     return [m for m in models if "completion" in m.get("capabilities", ["completion"])]
 
 

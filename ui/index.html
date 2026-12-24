@@ -51,8 +51,14 @@
   <video id="camera" muted playsinline hidden aria-label="מה שהמצלמה רואה עכשיו"></video>
   <p id="caption" aria-live="polite"></p>
 
-  <section class="hud bottom-left"><p id="access">גישה מאושרת • הצפנה פעילה</p></section>
+  <section class="hud bottom-left"><p id="private-badge" hidden></p><p id="access">גישה מאושרת • מפתחות מוצפנים</p></section>
   <section class="hud bottom-right">
+    <button id="open-privacy" class="icon" type="button" aria-label="פרטיות" title="פרטיות">
+      <svg viewBox="0 0 16 16"><path d="M8 1.8 13 3.6v4c0 3.2-2 5.4-5 6.6-3-1.2-5-3.4-5-6.6v-4z"/></svg>
+    </button>
+    <button id="mute" class="icon" type="button" aria-label="השתקת המיקרופון" title="השתקת המיקרופון" aria-pressed="false">
+      <svg viewBox="0 0 16 16"><rect x="6" y="1.8" width="4" height="7.4" rx="2"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.8v2.4"/><path class="slash" d="m2.4 2.4 11.2 11.2"/></svg>
+    </button>
     <button id="open-settings" class="icon" type="button" aria-label="הגדרות" title="הגדרות">
       <svg viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>
     </button>
@@ -174,6 +180,33 @@
         <button type="button" id="cancel-settings">ביטול</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="privacy" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">פרטיות</h2>
+    <div class="switches">
+      <label class="check"><input id="private" type="checkbox"><span>מצב פרטי<small>השיחה לא נשמרת בדאוס, והוא לא משתמש במה שהוא זוכר עליך. Antigravity לא משתתף, כי הוא שומר שיחות</small></span></label>
+      <label class="check"><input id="local-only" type="checkbox"><span>הכול במחשב<small>הבינה, התמלול והקול רק כאן. דורש Ollama. פעולות שתבקש, כמו מזג אוויר, אתר או מייל, עדיין מתחברות לרשת</small></span></label>
+      <label class="keep">מחיקת שיחות ישנות
+        <select id="keep-days">
+          <option value="0">רק כשאני מוחק</option>
+          <option value="1">אחרי יום</option>
+          <option value="7">אחרי שבוע</option>
+          <option value="30">אחרי חודש</option>
+        </select>
+      </label>
+    </div>
+    <h3>לאן הולך כל דבר עכשיו</h3>
+    <ul id="flows"></ul>
+    <h3>מה שמור במחשב</h3>
+    <ul id="kept"></ul>
+    <p id="data-folder">התיקייה: <bdi dir="ltr"></bdi></p>
+    <p id="erase-note" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" id="close-privacy" class="primary">סגירה</button>
+      <button type="button" id="privacy-terms">תנאי שימוש ופרטיות</button>
+      <button type="button" id="erase" class="danger">מחיקת הכול</button>
+    </div>
   </dialog>
 
   <dialog id="terms" aria-labelledby="terms-title">

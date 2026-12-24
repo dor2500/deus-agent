@@ -25,7 +25,7 @@ async function open(asking) {
 }
 
 export function setupTerms() {
-  $("open-terms").addEventListener("click", () => open(false));
+  for (const id of ["open-terms", "privacy-terms"]) $(id).addEventListener("click", () => open(false));
   $("close-terms").addEventListener("click", () => $("terms").close());
 }
 

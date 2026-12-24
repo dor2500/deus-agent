@@ -40,5 +40,9 @@
   "user_name": "",
   "always_on_top": false,
   "fullscreen": false,
+  "private": false,
+  "muted": false,
+  "local_only": false,
+  "keep_days": 0,
   "terms": ""
 }

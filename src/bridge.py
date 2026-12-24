@@ -14,7 +14,7 @@ import threading
 from native import MAC, voice
 from native import tray
 from native import window as window_system
-from src import brain, terms, updates
+from src import brain, privacy, terms, updates
 from src.agent import Agent
 from src.audio import local_voice, local_whisper, models, stt
 from src.audio.recorder import list_microphones
@@ -115,6 +115,13 @@ class Api:
     def _watch_network(self) -> None:
         previous = None
         while True:
+            if self._config["local_only"]:
+                # Not even a sign of life goes out.
+                if previous != "local":
+                    self._bus.emit("network", online=None)
+                    previous = "local"
+                threading.Event().wait(5)
+                continue
             try:
                 socket.create_connection(("speech.platform.bing.com", 443), timeout=4).close()
                 online = True
@@ -141,6 +148,7 @@ class Api:
         if self._started or not terms.accepted(self._config):
             return
         self._started = True
+        self._memory.drop_older(self._config["keep_days"])
         threading.Thread(target=self._watch_network, daemon=True).start()
         stt.preload(self._config)
         local_voice.preload()
@@ -183,6 +191,7 @@ class Api:
     def _watch_updates(self) -> None:
         updates.clean_up()
         while True:
+            self._memory.drop_older(self._config["keep_days"])
             found = self.check_update()
             if found.get("version"):
                 self._bus.emit("update", **found)
@@ -228,14 +237,26 @@ class Api:
 
     def save_settings(self, changes: dict) -> dict:
         if isinstance(changes, dict):
-            before = self._config["wake_word"], self._config["microphone"]
+            listening = lambda: [self._config[key] for key in ("wake_word", "microphone", "muted")]
+            before = listening()
             self._config.update(changes)
-            if before != (self._config["wake_word"], self._config["microphone"]):
+            self._agent.apply_privacy()
+            self._memory.drop_older(self._config["keep_days"])
+            if self._started and before != listening():
                 self._agent.update_wake_listener()
         return self._settings()
 
     def get_settings(self) -> dict:
         return self._settings()
+
+    def get_privacy(self) -> dict:
+        return privacy.report(self._config, self._memory)
+
+    def erase_everything(self) -> None:
+        """Delete all that DEUS knows and keeps, and close."""
+        self._agent.cancel()
+        privacy.erase(self._config, self._memory)
+        self.close()
 
     def check_connection(self, name: str) -> dict:
         """Try the calendar, the mail or the home devices with the saved details."""

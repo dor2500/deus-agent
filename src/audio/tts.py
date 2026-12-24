@@ -82,6 +82,8 @@ def synthesize(config: Config, text: str) -> bytes:
             except Exception:
                 log.exception("Local voice failed")
         speaker = ONLINE_VOICES[0]
+    if config["local_only"]:
+        speaker = SYSTEM_VOICE
     if speaker == SYSTEM_VOICE or time.monotonic() < _online_again_at:
         audio = voice.synthesize(text, round(rate / 10))
         if audio:

@@ -33,3 +33,11 @@ def decrypt(value: str) -> str:
     status, data = Security.SecItemCopyMatching(
         {**_item(value.removeprefix(PREFIX)), Security.kSecReturnData: True}, None)
     return bytes(data).decode() if status == 0 and data else ""
+
+
+def delete(text: str) -> None:
+    """Take a key out of the Keychain, where it outlives the settings file."""
+    if text:
+        status = Security.SecItemDelete(_item(encrypt(text).removeprefix(PREFIX)))
+        if status != 0:
+            raise OSError(f"Keychain error {status}")

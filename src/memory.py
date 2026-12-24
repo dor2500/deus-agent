@@ -11,6 +11,8 @@ class Memory:
     def __init__(self, path: Path):
         self._lock = threading.Lock()
         self._db = sqlite3.connect(path, check_same_thread=False)
+        # Deleted words are overwritten, not only marked as free.
+        self._db.execute("PRAGMA secure_delete = ON")
         with self._lock, self._db:
             self._db.execute(
                 "CREATE TABLE IF NOT EXISTS messages ("
@@ -55,6 +57,24 @@ class Memory:
     def clear(self) -> None:
         with self._lock, self._db:
             self._db.execute("DELETE FROM messages")
+
+    def count(self) -> int:
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+
+    def drop_older(self, days: int) -> None:
+        """Delete messages older than this. Zero keeps all of them."""
+        if days:
+            with self._lock, self._db:
+                self._db.execute("DELETE FROM messages WHERE created < ?", (time.time() - days * 86400,))
+
+    def erase(self) -> None:
+        """Delete everything DEUS ever wrote down."""
+        with self._lock:
+            with self._db:
+                for table in ("messages", "facts", "reminders", "routines"):
+                    self._db.execute(f"DELETE FROM {table}")
+            self._db.execute("VACUUM")
 
     # -- Facts about the user. Clearing the conversation keeps them. ---------
 

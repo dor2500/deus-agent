@@ -41,3 +41,7 @@ def decrypt(value: str) -> str:
         return _call("CryptUnprotectData", base64.b64decode(value[len(PREFIX):])).decode()
     except (OSError, ValueError):
         return ""
+
+
+def delete(_text: str) -> None:
+    """Nothing to do: the encrypted key exists only in the settings file."""

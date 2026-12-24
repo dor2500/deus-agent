@@ -3,7 +3,7 @@
 
 const mockSettings = {
   provider: "auto", stt_provider: "auto", speaker: "deus", volume: 0.85,
-  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, fullscreen: false, ready: true,
+  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, private: false, muted: false, local_only: false, keep_days: 0, fullscreen: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   terms_accepted: !new URLSearchParams(location.search).has("terms"), local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
@@ -15,7 +15,19 @@ const mockSettings = {
 const mock = {
   ready: async () => ({ settings: mockSettings, history: [] }),
   get_microphones: async () => [],
-  save_settings: async () => mockSettings,
+  save_settings: async (changes) => Object.assign(mockSettings, changes),
+  get_privacy: async () => ({
+    flows: [
+      { what: "השיחה, וצילומים כשביקשת", where: "Anthropic, דרך Claude. אם לא זמין: Google, דרך Antigravity", outside: true },
+      { what: "השם שלך ומה שדאוס זוכר", where: mockSettings.private ? "לא נשלח, כי מצב פרטי פועל" : "יחד עם השיחה", outside: !mockSettings.private },
+      { what: "הקול שלך", where: "נשאר במחשב הזה", outside: false },
+      { what: "טקסט התשובות, להקראה", where: "נשאר במחשב הזה", outside: false },
+      { what: "מידע מהחיבורים", where: "יחד עם השיחה, כשביקשת: יומן", outside: true },
+      { what: "בדיקת עדכונים", where: "GitHub, בלי מידע עליך מלבד כתובת הרשת", outside: true },
+    ],
+    kept: [{ what: "הודעות בשיחה", count: 128 }, { what: "דברים שדאוס זוכר עליך", count: 2 }, { what: "תזכורות ושגרות", count: 2 }, { what: "מפתחות וסיסמאות, מוצפנים", count: 2 }],
+    folder: "C:\\Users\\user\\AppData\\Local\\DEUS",
+  }),
   get_settings: async () => mockSettings,
   check_connection: async () => ({ text: "היומן מחובר. אירועים בשבוע הקרוב: 4." }),
   check_update: async () => ({ version: "9.9" }),

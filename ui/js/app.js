@@ -3,6 +3,7 @@ import { EyeHud } from "./eye.js";
 import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
 import { setupUpdates } from "./updates.js";
+import { setupPrivacy, showPrivacy } from "./privacy.js";
 import { askTerms, setupTerms } from "./terms.js";
 import { takePicture } from "./camera.js";
 import { Ears } from "./ears.js";
@@ -35,7 +36,8 @@ function caption(text, hint = false) {
   $("caption").classList.toggle("hint", hint);
 }
 
-const idleHint = () => (waking ? WAKE_HINT : HINT);
+const MUTED_HINT = "המיקרופון מושתק. אפשר לכתוב לי בלשונית \"שיחה\"";
+const idleHint = () => (settings?.muted ? MUTED_HINT : waking ? WAKE_HINT : HINT);
 
 function setState(next) {
   state = next;
@@ -45,7 +47,7 @@ function setState(next) {
   clearTimeout(noticeTimer);
   if (next !== "speaking") { speech.stop(); ears.close(); }
   // Not yet on a Mac, where this was never tried.
-  else if (settings?.interrupt && settings.local_speech && !settings.mac && !preview) {
+  else if (settings?.interrupt && !settings.muted && settings.local_speech && !settings.mac && !preview) {
     speech.open();
     ears.open(turn, settings.microphone, speech.output);
   }
@@ -67,7 +69,7 @@ const handlers = {
   message: (event) => addMessage(event.role, event.text),
   duck: ({ level }) => { if (state === "speaking") speech.duck(level); },
   speech: (event) => { if (event.turn === turn) speech.enqueue(event); },
-  network: (event) => { $("traffic").textContent = event.online ? "מקוונת" : "מנותקת"; },
+  network: (event) => { $("traffic").textContent = event.online === null ? "רק במחשב" : event.online ? "מקוונת" : "מנותקת"; },
   visible: ({ visible }) => hud.setVisible(visible),
   wake: () => { speech.chime(); hud.eye?.splash(); },
   wake_status: (event) => {
@@ -101,11 +103,14 @@ function applySettings(next) {
   speech.setMetallic(next.metallic);
   $("pin").setAttribute("aria-pressed", next.always_on_top);
   showFullscreen(next.fullscreen);
+  showPrivacy(next);
+  if (next.muted) ears.close();
+  if (state === "idle" && $("caption").classList.contains("hint")) caption(idleHint(), true);
   $("model").title = next.models[next.provider] || next.provider;
   const systemVoice = $("voice").querySelector("[value=windows]");
   systemVoice.hidden = !next.system_voice;
   if (next.mac) systemVoice.textContent = "קול: Mac";
-  $("access").textContent = `${next.ready ? "גישה מאושרת" : "לא נמצאה בינה"} • הצפנה פעילה`;
+  $("access").textContent = `${next.ready ? "גישה מאושרת" : "לא נמצאה בינה"} • מפתחות מוצפנים`;
 }
 
 const FULLSCREEN_ICON = { true: "M6 2.5V6H2.5m11 0H10V2.5m0 11V10h3.5m-11 0H6v3.5", false: "M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10m-4 0H2.5V10" };
@@ -241,6 +246,7 @@ api = await connected;
 const showSpeechModel = setupSettings(api, () => settings, applySettings);
 const showUpdate = setupUpdates(api);
 setupTerms();
+setupPrivacy(api, () => settings, applySettings);
 const start = await api.ready();
 applySettings(start.settings);
 if (!start.settings.terms_accepted) await askTerms(api);

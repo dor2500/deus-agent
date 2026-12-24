@@ -14,6 +14,8 @@ _NAME = re.compile(f"{_WORD}(?: {_WORD}){{0,2}}")
 MAX_FACT = 150
 MAX_FACTS = 40
 
+_PRIVATE = {"error": "private mode is on, so nothing is saved"}
+
 _config = None
 _memory = None
 
@@ -27,6 +29,9 @@ def describe() -> str:
     """Instructions about the user, added to the system prompt."""
     if _config is None:
         return ""
+    if _config["private"]:
+        return ("\n\nמצב פרטי פועל: השיחה לא נשמרת, ואינך מקבל את שם המשתמש או את מה שאתה זוכר עליו. "
+                "אל תשמור דבר. אם שואלים, אמור שמצב פרטי פועל.\n")
     name = _config["user_name"]
     lines = [
         f"שם המשתמש: {name}. פנה אליו בשמו מדי פעם, כשזה טבעי, ולא בכל תשובה."
@@ -43,6 +48,8 @@ def describe() -> str:
 @tool("set_user_name", "Save the user's name when they say what to call them.",
       {"name": {"type": "string"}}, action=True)
 def set_user_name(name: str) -> dict:
+    if _config["private"]:
+        return _PRIVATE
     name = " ".join(name.split())
     # The name becomes part of the instructions, so it has to look like one.
     if not _NAME.fullmatch(name) or len(name) > MAX_NAME:
@@ -57,6 +64,8 @@ def set_user_name(name: str) -> dict:
       "memory yet. Never save passwords, codes, ID or card numbers, or passing moods and commands.",
       {"fact": {"type": "string"}}, action=True)
 def remember(fact: str) -> dict:
+    if _config["private"]:
+        return _PRIVATE
     fact = " ".join(fact.split())[:MAX_FACT]
     if not fact:
         return {"error": "empty fact"}
@@ -72,6 +81,8 @@ def remember(fact: str) -> dict:
 @tool("forget", "Delete a remembered fact, when the user asks or when it is no longer true. "
       "Pass the exact text from memory.", {"fact": {"type": "string"}}, action=True)
 def forget(fact: str) -> dict:
+    if _config["private"]:
+        return {"error": "private mode is on; the user can delete items in the settings"}
     match = next((item for item in _memory.facts() if item["content"] == " ".join(fact.split())), None)
     if match is None:
         return {"error": "no such fact", "facts": [item["content"] for item in _memory.facts()]}

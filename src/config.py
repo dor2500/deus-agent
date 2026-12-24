@@ -57,12 +57,18 @@ DEFAULTS = {
     "user_name": "",
     "always_on_top": False,
     "fullscreen": False,
+    # Privacy: nothing is written down, the microphone is off, everything is worked out on this computer.
+    "private": False,
+    "muted": False,
+    "local_only": False,
+    "keep_days": 0,  # Zero keeps the conversation until it is deleted.
     # The date of the terms the user agreed to.
     "terms": "",
 }
 
 _RANGES = {"volume": (0, 1), "speech_rate": (-30, 30)}
-_CHOICES = {"provider": PROVIDERS, "stt_provider": STT_PROVIDERS, "speaker": VOICES}
+KEEP_DAYS = (0, 1, 7, 30)
+_CHOICES = {"keep_days": KEEP_DAYS, "provider": PROVIDERS, "stt_provider": STT_PROVIDERS, "speaker": VOICES}
 
 
 def _merge(base: dict, changes: dict) -> dict:
@@ -78,7 +84,7 @@ def _merge(base: dict, changes: dict) -> dict:
                     if name in current and isinstance(text, str):
                         result[key][name] = text.strip()
         elif key in _CHOICES:
-            if value in _CHOICES[key]:
+            if type(value) is type(current) and value in _CHOICES[key]:
                 result[key] = value
         elif isinstance(current, bool):
             if isinstance(value, bool):
@@ -140,6 +146,15 @@ class Config:
         with self._lock:
             self._data = _merge(self._data, changes)
             self._save()
+
+    def reset(self) -> None:
+        """Forget every setting, key and password."""
+        with self._lock:
+            for value in self._data["api_keys"].values():
+                secrets.delete(value)
+            self._data = copy.deepcopy(DEFAULTS)
+            self._save()
+        self.path.with_name("config.broken.json").unlink(missing_ok=True)
 
     def _save(self) -> None:
         stored = copy.deepcopy(self._data)

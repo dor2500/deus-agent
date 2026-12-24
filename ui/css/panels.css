@@ -48,7 +48,7 @@ h2 { font-size: 18px; font-weight: 600; }
   background: rgb(8 20 27 / 94%); color: var(--ink);
   border: 1px solid var(--line); border-radius: 16px;
 }
-#settings::backdrop, #terms::backdrop { background: rgb(3 8 12 / 62%); }
+#settings::backdrop, #terms::backdrop, #privacy::backdrop { background: rgb(3 8 12 / 62%); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 16px; }
 .fields label { display: grid; gap: 5px; color: var(--muted); align-content: start; }
 .fields label[hidden] { display: none; }
@@ -98,3 +98,30 @@ h2 { font-size: 18px; font-weight: 600; }
 #terms-text h3 { margin-top: 14px; font-size: 16px; font-weight: 600; }
 #terms-text p { margin-top: 4px; }
 #version-text { margin-inline-end: auto; }
+
+#privacy {
+  margin: auto; width: 740px; max-width: 92vw; max-height: 94vh; padding: 18px 26px;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  background: rgb(8 20 27 / 97%); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px;
+}
+#privacy h3 { margin-top: 10px; font-size: 15px; font-weight: 600; }
+.switches { display: grid; gap: 10px; margin-top: 12px; }
+.switches .check { display: flex; align-items: flex-start; gap: 10px; }
+.switches .check input { margin-top: 4px; accent-color: var(--accent); }
+.switches small { display: block; color: var(--muted); font-size: 14px; }
+.switches .keep { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#keep-days { background: rgb(255 255 255 / 5%); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+#keep-days option { background: #0a161d; }
+#privacy ul { list-style: none; padding: 0; margin-top: 4px; font-size: 14px; }
+#privacy li { display: flex; justify-content: space-between; gap: 20px; padding: 2px 0; border-top: 1px solid var(--line); }
+#privacy li span { color: var(--muted); flex: none; }
+#privacy li b { font-weight: 400; text-align: left; }
+#privacy li.here b::before, #privacy li.outside b::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-end: 7px; background: #63d69a;
+}
+#privacy li.outside b::before { background: #f0b45c; }
+#data-folder { margin-top: 6px; color: var(--muted); font-size: 14px; user-select: text; }
+#privacy .danger { margin-inline-start: auto; border-color: #ff6b80; color: #ff9aa8; }
+#erase-note { margin-top: 10px; font-size: 14px; color: #ff9aa8; }
+#erase-note:empty { display: none; }

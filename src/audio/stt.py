@@ -16,7 +16,7 @@ _PROMPT = (
 
 
 def _provider(config: Config) -> str:
-    chosen = config["stt_provider"]
+    chosen = "local" if config["local_only"] else config["stt_provider"]
     candidates = ("local", "gemini", "openai") if chosen == "auto" else (chosen,)
     for name in candidates:
         if local_whisper.find() if name == "local" else config.api_key(name):
@@ -32,7 +32,7 @@ def check(config: Config) -> None:
 
 
 def preload(config: Config) -> None:
-    if config["stt_provider"] in ("auto", "local"):
+    if config["local_only"] or config["stt_provider"] in ("auto", "local"):
         local_whisper.preload()
 
 

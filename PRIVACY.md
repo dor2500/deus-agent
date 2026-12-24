@@ -37,6 +37,16 @@ dor2500 לא מפעיל שרת שאוסף מידע דרך הפרויקט, ולא
 - מסך, כשהבקשה דורשת להסתכל עליו
 - מצלמה, רק אם הדלקת אותה בהגדרות
 
+### שליטה במידע
+
+במסך הפרטיות של דאוס רואים לאן הולך כל סוג מידע לפי ההגדרות שלך, ואפשר:
+
+- להפעיל מצב פרטי: דאוס לא שומר את השיחה, והשם שלך ומה שהוא זוכר לא נשלחים. השיחה עצמה עדיין מגיעה לבינה שעונה. Antigravity לא עונה במצב הזה, כי הוא שומר שיחות אצלו. תזכורות ושגרות שביקשת במפורש נשמרות.
+- להפעיל "הכול במחשב": הבינה, התמלול והקול פועלים רק במחשב, עם Ollama. פעולות שביקשת, כמו מזג אוויר, אתר או מייל, ובדיקת עדכונים עדיין מתחברות לרשת.
+- להשתיק את המיקרופון.
+- למחוק שיחות ישנות אוטומטית.
+- למחוק את כל מה שדאוס שמר. מודלי הדיבור נשארים, כי אין בהם מידע עליך. מה שכבר נשלח לשירותים אחרים, וההיסטוריה ש-Antigravity שומר בעצמו, לא נמחקים מכאן.
+
 ### מחיקה
 
 מידע מקומי נמחק כשמוחקים את נתוני התוכנה או הדפדפן. מידע שנשלח לשירות חיצוני מוחקים מול אותו שירות.
@@ -77,6 +87,16 @@ The project may ask for access to these, depending on the features you use:
 - Microphone. When the wake word is on it listens in the background, and that listening runs on the computer. It can be turned off in the settings.
 - Screen, when a request needs a look at it
 - Camera, only if you turn it on in the settings
+
+### Your controls
+
+The privacy screen in DEUS shows where each kind of data goes under your current settings, and lets you:
+
+- Turn on private mode: DEUS does not save the conversation, and your name and what it remembers are not sent. The conversation itself still reaches the AI that answers. Antigravity does not answer in this mode, because it keeps its own conversations. Reminders and routines you explicitly ask for are saved.
+- Turn on "everything on this computer": the AI, transcription and voice run only on the computer, with Ollama. Actions you request, such as weather, sites or mail, and update checks still use the network.
+- Mute the microphone.
+- Delete old conversations automatically.
+- Delete everything DEUS has saved. The speech models stay, as they hold nothing about you. Whatever was already sent to other services, and the history Antigravity keeps by itself, are not deleted from here.
 
 ### Deletion
 

@@ -3,6 +3,7 @@
 import importlib
 import logging
 import time
+from urllib.parse import urlsplit
 from typing import Callable
 
 from src.config import API_PROVIDERS, CLI_PROVIDERS, Config
@@ -20,6 +21,15 @@ _LEFT_OUT = "(תיארתי מה שראיתי בתמונה.)"
 _failed_at: dict[str, float] = {}
 
 
+KEEPS_HISTORY = ("antigravity",)
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def stays_here(config: Config) -> bool:
+    """Whether Ollama itself runs on this computer."""
+    return urlsplit(config["base_urls"]["ollama"]).hostname in _LOCAL_HOSTS
+
+
 def installed() -> dict[str, bool]:
     from src.brain import local_cli, ollama
 
@@ -29,13 +39,16 @@ def installed() -> dict[str, bool]:
 
 def candidates(config: Config) -> list[str]:
     """Providers for automatic mode: installed tools first, then saved keys."""
-    names = [name for name, found in installed().items() if found]
+    if config["local_only"]:
+        return ["ollama"] if installed()["ollama"] and stays_here(config) else []
+    # Antigravity always keeps its own copy of a conversation, so private mode passes over it.
+    names = [name for name, found in installed().items() if found and not (config["private"] and name in KEEPS_HISTORY)]
     return names + [name for name in API_PROVIDERS if config.api_key(name)]
 
 
 def ready(config: Config) -> bool:
     provider = config["provider"]
-    if provider == "auto":
+    if provider == "auto" or config["local_only"] or (config["private"] and provider in KEEPS_HISTORY):
         return bool(candidates(config))
     return bool(config.api_key(provider)) if provider in API_PROVIDERS else installed()[provider]
 
@@ -44,7 +57,8 @@ def warm(config: Config) -> None:
     """Get ready for a question that is on its way. Never fails."""
     from src.brain import local_cli
 
-    local_cli.warm(config)
+    if not config["local_only"]:
+        local_cli.warm(config)
 
 
 def _ask(provider: str, config: Config, history: list[dict], on_text: Callable[[str], None] | None) -> str:
@@ -88,14 +102,20 @@ def _think(config: Config, history: list[dict], on_text: Callable[[str], None] |
         on_text(text)
 
     listener = heard if on_text else None
+    if config["local_only"]:
+        if not candidates(config):
+            raise DeusError("\"הכול במחשב\" פועל, ולכן צריך Ollama שמותקן במחשב הזה. אפשר לכבות את זה במסך הפרטיות.")
+        return _ask("ollama", config, history, listener)
     provider = config["provider"]
-    if provider != "auto":
+    if provider != "auto" and not (config["private"] and provider in KEEPS_HISTORY):
         if provider in API_PROVIDERS and not config.api_key(provider):
             raise DeusError("לספק שנבחר נדרש מפתח API. אפשר לבחור \"אוטומטי\" בהגדרות.")
         return _ask(provider, config, history, listener)
 
     names = candidates(config)
     if not names:
+        if config["private"]:
+            raise DeusError("Antigravity שומר לעצמו את השיחות, ולכן הוא לא עונה במצב פרטי. בחר בינה אחרת או כבה את המצב הפרטי.")
         raise DeusError("לא נמצאה בינה במחשב. התקן Claude Code, Antigravity, Codex או Ollama.")
     # A tool that just failed goes last, so its error does not delay every turn.
     now = time.monotonic()
@@ -107,7 +127,8 @@ def _think(config: Config, history: list[dict], on_text: Callable[[str], None] |
         except DeusError as exc:
             if started:  # Another provider would start the answer again.
                 raise
-            log.warning("%s could not answer: %s", name, exc.detail or exc)
+            # The detail may quote the conversation.
+            log.warning("%s could not answer: %s", name, "private mode" if config["private"] else exc.detail or exc)
             _failed_at[name] = time.monotonic()
             first_error = first_error or exc
             continue
