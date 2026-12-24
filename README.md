@@ -1,4 +1,4 @@
-![DEUS Interface](docs/screenshots/idle.png)
+[![DEUS trailer](docs/site/trailer.jpg)](https://dor2500.github.io/deus-agent/#trailer)
 
 <div dir="rtl">
 
@@ -7,6 +7,8 @@
 סוכן בינה מלאכותית קולי ל-Windows ול-Mac, בעברית מלאה. לוחצים על העין, מדברים, ודאוס עונה בקול.
 
 פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.
+
+[לצפייה בטריילר, דקה עם קול](https://dor2500.github.io/deus-agent/#trailer)
 
 ## מה יש בו
 

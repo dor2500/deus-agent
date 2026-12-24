@@ -99,7 +99,7 @@ body[data-state="alert"] .tint { opacity: 1; }
 .use p { margin-top: 6px; color: var(--muted); }
 
 figure { padding-block: 110px 0; }
-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+figure img, figure video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
 figcaption { margin-top: 12px; color: var(--muted); font-size: 16px; }
 
 .privacy { padding-block: 110px; }
