@@ -30,7 +30,7 @@ def wait_for(condition):
 
 def test_full_turn(rig, monkeypatch):
     agent, memory, events = rig
-    monkeypatch.setattr(agent_module.brain, "think", lambda _c, _h: "משפט ראשון ארוך מספיק לבדיקה. משפט שני.")
+    monkeypatch.setattr(agent_module.brain, "think", lambda _c, _h, _t: "משפט ראשון ארוך מספיק לבדיקה. משפט שני.")
     agent.ask("שלום")
     wait_for(lambda: any(d.get("last") for _, d in events))
     names = [d["state"] if n == "state" else n for n, d in events]
@@ -44,7 +44,7 @@ def test_cancelled_turn_leaves_no_trace(rig, monkeypatch):
     agent, memory, events = rig
     gate, started = threading.Event(), threading.Event()
 
-    def slow(_config, _history):
+    def slow(_config, _history, _on_text):
         started.set()
         gate.wait(3)
         return "מאוחר מדי."
@@ -63,7 +63,7 @@ def test_cancelled_turn_leaves_no_trace(rig, monkeypatch):
 def test_failure_raises_alert(rig, monkeypatch):
     agent, _, events = rig
 
-    def fail(_config, _history):
+    def fail(_config, _history, _on_text):
         raise DeusError("תקלה")
 
     monkeypatch.setattr(agent_module.brain, "think", fail)
@@ -90,6 +90,12 @@ def test_split_sentences():
     assert split_sentences("**כן.** אני רואה את הכול מכאן. סוף הדרך קרוב.") == [
         "כן. אני רואה את הכול מכאן.", "סוף הדרך קרוב."]
     assert split_sentences("... \n !") == []
+    long = "אור השמש מכיל את כל הצבעים, והכחול מתפזר, ולכן השמיים כחולים. כך זה, תמיד, בכל יום."
+    assert split_sentences(long) == [
+        "אור השמש מכיל את כל הצבעים,", "והכחול מתפזר, ולכן השמיים כחולים.", "כך זה, תמיד, בכל יום."]
+    # The beginning is cut the same way while the rest is still being written.
+    assert all(split_sentences(long[:n])[:-1] == split_sentences(long)[:len(split_sentences(long[:n])) - 1]
+               for n in range(1, len(long)))
 
 
 def hear(agent, monkeypatch, text, sure):
@@ -120,6 +126,6 @@ def test_calling_without_a_request_gets_an_answer_and_an_open_ear(rig, monkeypat
 def test_request_after_the_name_is_answered(rig, monkeypatch):
     agent, _, _ = rig
     asked = []
-    monkeypatch.setattr(agent_module.brain, "think", lambda _c, history: asked.append(history[-1]["content"]) or "בסדר.")
+    monkeypatch.setattr(agent_module.brain, "think", lambda _c, history, _t: asked.append(history[-1]["content"]) or "בסדר.")
     hear(agent, monkeypatch, "דאוס, ספר לי בדיחה", sure=False)
     assert asked == ["ספר לי בדיחה"]

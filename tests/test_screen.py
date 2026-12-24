@@ -42,18 +42,17 @@ def test_ai_may_look_and_then_answers(eyes, config, monkeypatch):
                "יש שם שגיאה."]
     pictures = []
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
-    monkeypatch.setattr(local_cli, "_run", lambda *_: pictures.append(screen.current()) or answers.pop(0))
+    monkeypatch.setattr(local_cli._Talk, "ask", lambda *_: pictures.append(screen.current()) or answers.pop(0))
     assert brain.think(config, [{"role": "user", "content": "למה זה לא עובד לי"}]) == "יש שם שגיאה."
     assert pictures == [None, PICTURE]
 
 
 def test_claude_gets_the_picture_as_a_message(eyes, tmp_path):
     screen.look_at_screen("front")
-    command, text = local_cli._command("claude", "claude", "", "שאלה", tmp_path, tmp_path / "screen.png")
-    content = json.loads(text)["message"]["content"]
+    command, _, _ = local_cli._claude("claude", "")
+    content = local_cli._content("שאלה")
     assert base64.b64decode(content[0]["source"]["data"]) == b"pixels" and content[1]["text"] == "שאלה"
     assert "stream-json" in command and command[command.index("--tools") + 1] == ""
-    assert local_cli._result('{"type":"system"}\n{"type":"result","result":"רואה","is_error":false}\n') == "רואה"
 
 
 def test_picture_file_does_not_stay(eyes, config, monkeypatch):

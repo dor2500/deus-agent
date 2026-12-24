@@ -213,6 +213,9 @@ function bindControls() {
     api.ask(text);
     $("text").value = "";
   });
+  $("text").addEventListener("input", (event) => {
+    if (event.target.value.length === 1) api.get_ready();
+  });
   let armed;
   $("clear-history").addEventListener("click", async (event) => {
     const button = event.target;

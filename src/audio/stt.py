@@ -36,6 +36,10 @@ def preload(config: Config) -> None:
         local_whisper.preload()
 
 
+def is_local(config: Config) -> bool:
+    return _provider(config) == "local"
+
+
 def transcribe(config: Config, wav: bytes) -> str:
     provider = _provider(config)
     if provider == "local":

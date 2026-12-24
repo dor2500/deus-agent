@@ -57,6 +57,10 @@ _model = None
 _model_lock = threading.Lock()
 
 
+_FULL = 3000  # Frames of 10 ms.
+_hearing = threading.Lock()
+
+
 def _url(model: Model, name: str) -> str:
     return f"https://huggingface.co/{model.repo}/resolve/{model.revision}/{name}"
 
@@ -97,8 +101,15 @@ def _open(folder: Path, threads: int):
     sys.modules.setdefault("av", types.ModuleType("av"))
     from faster_whisper import WhisperModel
 
+    class ShortWindow(WhisperModel):
+        """Whisper always works on 30 seconds, mostly silence that was added. This skips most of the silence."""
+        frames = _FULL
+
+        def encode(self, features):
+            return super().encode(features[..., :self.frames])
+
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
-    return WhisperModel(str(folder), device="cpu", compute_type="int8", cpu_threads=threads)
+    return ShortWindow(str(folder), device="cpu", compute_type="int8", cpu_threads=threads)
 
 
 def _load():
@@ -145,11 +156,19 @@ def transcribe(wav: bytes) -> str:
         if (file.getframerate(), file.getnchannels(), file.getsampwidth()) != (RATE, 1, 2):
             raise ValueError("expected 16 kHz mono 16-bit audio")
         samples = np.frombuffer(file.readframes(file.getnframes()), np.int16)
-    segments, _ = _load().transcribe(
-        samples.astype(np.float32) / 32768, language="he", beam_size=1,
-        without_timestamps=True, condition_on_previous_text=False)
-    # Whisper tends to hear a hesitant "thank you" in plain noise.
-    return " ".join(
-        s.text.strip() for s in segments
-        if not (s.avg_logprob < -0.5 and s.text.strip(" .!") in ("תודה", "תודה רבה"))
-    ).strip()
+    model = _load()
+    with _hearing:
+        model.frames = window(len(samples) / RATE)
+        segments, _ = model.transcribe(
+            samples.astype(np.float32) / 32768, language="he", beam_size=1,
+            without_timestamps=True, condition_on_previous_text=False)
+        # Whisper tends to hear a hesitant "thank you" in plain noise.
+        return " ".join(
+            s.text.strip() for s in segments
+            if not (s.avg_logprob < -0.5 and s.text.strip(" .!") in ("תודה", "תודה רבה"))
+        ).strip()
+
+
+def window(seconds: float) -> int:
+    """How much to work on. With less silence than this, short words come out repeated."""
+    return min(_FULL, max(800, int(seconds * 100) + 200))

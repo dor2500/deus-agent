@@ -5,6 +5,7 @@ sandboxed. To act on the computer they answer with a small JSON object, and DEUS
 runs only the actions registered in its own tools folder.
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -13,9 +14,10 @@ import secrets
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Callable
 
 from native import apps
-from src.brain import MAX_TOOL_ROUNDS
+from src.brain import MAX_TOOL_ROUNDS, claude_session
 from src.config import Config
 from src.errors import DeusError
 from src.paths import data_dir
@@ -99,6 +101,13 @@ def _prompt(history: list[dict], tools: list, results: list[dict] | None = None,
     return head + tail
 
 
+def _follow_up(results: list[dict]) -> str:
+    note = f"\n\n{screen.current().note}" if screen.current() else ""
+    return (f"תוצאות הפעולות שביקשת:\n{json.dumps(results, ensure_ascii=False)[:MAX_RESULTS]}{note}\n\n"
+            "המשך לענות כדאוס על אותה בקשה, באותם כללים ועם אותו קוד. אל תחזור על פעולה שהצליחה. "
+            "אם פעולה נכשלה, נסה דרך אחרת אם יש, או אמור בקצרה מה קרה.")
+
+
 def _parse(answer: str, code: str) -> dict | None:
     """Return the action request in an answer, or None when it is plain speech.
 
@@ -140,21 +149,6 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
              picture: Path | None = None) -> tuple[list[str], str]:
     """Return the command line and what to send to its standard input."""
     chosen = ["--model", model] if model else []
-    if provider == "claude":
-        persona = folder / "persona.txt"
-        persona.write_text(system_prompt(), encoding="utf-8")
-        if picture:
-            # Pictures are accepted only as a structured message.
-            chosen += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
-            seen = screen.current()
-            source = {"type": "base64", "media_type": seen.mime, "data": seen.base64}
-            prompt = json.dumps({"type": "user", "message": {"role": "user", "content": [
-                {"type": "image", "source": source}, {"type": "text", "text": prompt}]}}) + "\n"
-        return [
-            program, "-p", "--tools", "", "--system-prompt-file", str(persona),
-            "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",
-            "--disable-slash-commands", "--effort", "low", *chosen,
-        ], prompt
     full = f"{system_prompt()}\n{prompt}"
     if provider == "codex":
         return [
@@ -170,9 +164,70 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
     ], ""
 
 
+def _claude(program: str, model: str) -> tuple[list[str], Path, dict]:
+    """How to start Claude so that it waits for messages. The character is part of its name, so an old one is not reused."""
+    folder, character = _folder(), system_prompt()
+    persona = folder / f"persona-{hashlib.sha256(character.encode()).hexdigest()[:12]}.txt"
+    if not persona.exists():
+        for old in folder.glob("persona*.txt"):
+            old.unlink(missing_ok=True)
+        persona.write_text(character, encoding="utf-8")
+    return [
+        program, "-p", "--tools", "", "--system-prompt-file", str(persona),
+        "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",
+        "--disable-slash-commands", "--effort", "low", *(["--model", model] if model else []),
+        "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+    ], folder, _environment("claude")
+
+
+def warm(config: Config) -> None:
+    """Start Claude now if it is the one that will be asked."""
+    provider = config["provider"]
+    program = find("claude") if provider in ("auto", "claude") else None
+    if program:
+        try:
+            claude_session.warm(*_claude(program, config["models"]["claude"]))
+        except OSError as exc:
+            log.warning("Claude could not start early: %s", exc)
+
+
+def _content(prompt: str) -> list[dict]:
+    """A message for Claude, with the picture that was just taken."""
+    seen = screen.current()
+    picture = [{"type": "image", "source": {"type": "base64", "media_type": seen.mime, "data": seen.base64}}] if seen else []
+    return [*picture, {"type": "text", "text": prompt}]
+
+
+class _Talk:
+    """The rounds of one request with one tool."""
+
+    def __init__(self, provider: str, program: str, model: str, on_text: Callable[[str], None] | None = None):
+        self.provider, self.program, self.model, self.on_text = provider, program, model, on_text
+        self.session: claude_session.Session | None = None
+
+    def ask(self, prompt: str) -> str:
+        if self.provider != "claude":
+            return _run(self.provider, self.program, self.model, prompt)
+        try:
+            self.session = self.session or claude_session.take(*_claude(self.program, self.model))
+            return self.session.ask(_content(prompt), TIMEOUT, self.on_text)
+        except claude_session.SessionTimeout as exc:
+            raise DeusError("Claude לא הגיב בזמן.", "claude: timeout") from exc
+        except claude_session.SessionError as exc:
+            raise _failure("claude", str(exc)) from exc
+        except OSError as exc:
+            raise DeusError("לא ניתן להפעיל את Claude.", f"claude: {exc}") from exc
+
+    def close(self) -> None:
+        if self.session:
+            self.session.close()
+
+
 def _failure(provider: str, detail: str) -> DeusError:
     name, lowered = NAMES[provider], detail.lower()
-    if any(mark in lowered for mark in _QUOTA):
+    if "requires usage credits" in lowered:
+        text = f"המודל שבחרת דורש תשלום נוסף בחשבון {name}. בחר מודל אחר בהגדרות."
+    elif any(mark in lowered for mark in _QUOTA):
         text = f"מכסת השימוש של {name} נגמרה כרגע."
     elif any(mark in lowered for mark in _SIGN_IN):
         text = f"{name} לא מחובר לחשבון. פתח אותו והתחבר."
@@ -181,14 +236,18 @@ def _failure(provider: str, detail: str) -> DeusError:
     return DeusError(text, f"{provider}: {detail[-500:]}")
 
 
-def _run(provider: str, program: str, model: str, prompt: str) -> str:
+def _folder() -> Path:
     folder = data_dir() / "workspace"
     folder.mkdir(exist_ok=True)
+    return folder
+
+
+def _run(provider: str, program: str, model: str, prompt: str) -> str:
+    folder = _folder()
     picture, seen = None, screen.current()
     if seen:
         picture = folder / ("screen.png" if seen.mime == "image/png" else "screen.jpg")
-        if provider != "claude":
-            picture.write_bytes(seen.data)
+        picture.write_bytes(seen.data)
     command, text = _command(provider, program, model, prompt, folder, picture)
     try:
         done = subprocess.run(
@@ -204,34 +263,41 @@ def _run(provider: str, program: str, model: str, prompt: str) -> str:
             picture.unlink(missing_ok=True)
     if done.returncode or not done.stdout.strip():
         raise _failure(provider, f"exit {done.returncode} {done.stdout} {done.stderr}")
-    return _result(done.stdout) if picture and provider == "claude" else done.stdout
+    return done.stdout
 
 
-def _result(stream: str) -> str:
-    """The answer in a stream of JSON messages."""
-    for line in reversed(stream.splitlines()):
-        try:
-            message = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(message, dict) and message.get("type") == "result":
-            if message.get("is_error") or not message.get("result"):
-                raise _failure("claude", str(message.get("result") or message.get("subtype")))
-            return message["result"]
-    raise _failure("claude", "no result in the stream")
+def _only_speech(on_text: Callable[[str], None]) -> Callable[[str], None]:
+    """Pass on an answer while it is written, up to anything that may be an action request."""
+    def pass_on(text: str) -> None:
+        speech = re.split(r"[{`]", text, maxsplit=1)[0]
+        if speech.strip():
+            on_text(speech)
+
+    return pass_on
 
 
-def reply(config: Config, history: list[dict], tools: list, provider: str) -> str:
+def reply(config: Config, history: list[dict], tools: list, provider: str,
+          on_text: Callable[[str], None] | None = None) -> str:
     program = find(provider)
     if not program:
         raise DeusError(f"{NAMES[provider]} לא מותקן במחשב. בחר בינה אחרת בהגדרות.")
+    talk = _Talk(provider, program, config["models"][provider], _only_speech(on_text) if on_text else None)
+    try:
+        return _rounds(talk, history, tools)
+    finally:
+        talk.close()
+
+
+def _rounds(talk: _Talk, history: list[dict], tools: list) -> str:
+    provider = talk.provider
     allowed = {t.name for t in tools if t.action}
     results: list[dict] = []
+    told = 0  # The results that Claude, which remembers the request, already has.
     code = _new_code()
     for _ in range(MAX_TOOL_ROUNDS):
         try:
-            answer = _run(
-                provider, program, config["models"][provider], _prompt(history, tools, results, code))
+            answer = talk.ask(_follow_up(results[told:]) if talk.session else _prompt(history, tools, results, code))
+            told = len(results)
         except DeusError:
             if not results:
                 raise

@@ -120,9 +120,11 @@ The wake phrase uses [Systran/faster-whisper-tiny.en](https://huggingface.co/Sys
 
 `src/audio/interrupt.py` listens while DEUS speaks. The page sends the microphone together with what it plays, and `src/audio/echo.py` subtracts one from the other with an adaptive filter; a browser's own echo removal also removes the user when both talk. The small model looks for the name or a stop word, and the Hebrew model confirms it.
 
+Three things keep the wait short. `src/audio/draft.py` transcribes at the first short silence, so the text is ready when the recording ends. `src/brain/claude_session.py` starts Claude Code while the user is still talking and keeps it open for the rounds of one request. `_Voice` in `src/agent.py` speaks the first sentences while the rest is being written; an answer that may be an action request is never spoken early.
+
 `src/clock.py` speaks reminders. A routine (`tools/routines.py`) may contain only a short list of harmless actions, and is matched by its exact phrase, without the AI. `tools/agenda.py` reads an iCal address, `tools/mailbox.py` opens the inbox read-only, and `tools/home.py` uses the Tuya cloud. What they return was written by other people, so it counts as outside content, like text on the screen.
 
-To add a tool that changes something, pass `action=True`, so it never runs on its own; add `reads=True` if its result is the answer. To add a tool, create a module in `tools/`. It is discovered automatically:
+To add a tool that changes something, pass `action=True`, so it never runs on its own; add `reads=True` if its result is the answer, and `ready=` if it works only after the user connected something. To add a tool, create a module in `tools/`. It is discovered automatically:
 
 ```python
 from tools.registry import tool

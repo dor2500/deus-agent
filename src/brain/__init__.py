@@ -3,6 +3,7 @@
 import importlib
 import logging
 import time
+from typing import Callable
 
 from src.config import API_PROVIDERS, CLI_PROVIDERS, Config
 from src.errors import DeusError
@@ -39,12 +40,19 @@ def ready(config: Config) -> bool:
     return bool(config.api_key(provider)) if provider in API_PROVIDERS else installed()[provider]
 
 
-def _ask(provider: str, config: Config, history: list[dict]) -> str:
+def warm(config: Config) -> None:
+    """Get ready for a question that is on its way. Never fails."""
+    from src.brain import local_cli
+
+    local_cli.warm(config)
+
+
+def _ask(provider: str, config: Config, history: list[dict], on_text: Callable[[str], None] | None) -> str:
     tools = registry.load_all()
     # Imported on demand: the Anthropic SDK alone adds noticeable startup time.
     if provider in CLI_PROVIDERS:
         from src.brain import local_cli
-        text = local_cli.reply(config, history, tools, provider)
+        text = local_cli.reply(config, history, tools, provider, on_text)
     else:
         name = "openai_compat" if provider == "openai" else provider
         text = importlib.import_module(f"src.brain.{name}").reply(config, history, tools)
@@ -54,8 +62,11 @@ def _ask(provider: str, config: Config, history: list[dict]) -> str:
     return consent.question() or text.strip()
 
 
-def think(config: Config, history: list[dict]) -> str:
-    """history is a list of {"role", "content"} that ends with the new user message."""
+def think(config: Config, history: list[dict], on_text: Callable[[str], None] | None = None) -> str:
+    """history is a list of {"role", "content"} that ends with the new user message.
+
+    on_text may get the beginning of the answer while the rest is still being written.
+    """
     recent = len(history) - 1 - OUTSIDE_MESSAGES
     outside = any(m.get("outside") for m in history[max(recent, 0):])
     history = [{"role": m["role"],
@@ -63,17 +74,25 @@ def think(config: Config, history: list[dict]) -> str:
                for index, m in enumerate(history)]
     screen.begin(history[-1]["content"], outside)
     try:
-        return _think(config, history)
+        return _think(config, history, on_text)
     finally:
         screen.forget()
 
 
-def _think(config: Config, history: list[dict]) -> str:
+def _think(config: Config, history: list[dict], on_text: Callable[[str], None] | None) -> str:
+    started = False
+
+    def heard(text: str) -> None:
+        nonlocal started
+        started = True
+        on_text(text)
+
+    listener = heard if on_text else None
     provider = config["provider"]
     if provider != "auto":
         if provider in API_PROVIDERS and not config.api_key(provider):
             raise DeusError("לספק שנבחר נדרש מפתח API. אפשר לבחור \"אוטומטי\" בהגדרות.")
-        return _ask(provider, config, history)
+        return _ask(provider, config, history, listener)
 
     names = candidates(config)
     if not names:
@@ -84,8 +103,10 @@ def _think(config: Config, history: list[dict]) -> str:
     first_error = None
     for name in names:
         try:
-            text = _ask(name, config, history)
+            text = _ask(name, config, history, listener)
         except DeusError as exc:
+            if started:  # Another provider would start the answer again.
+                raise
             log.warning("%s could not answer: %s", name, exc.detail or exc)
             _failed_at[name] = time.monotonic()
             first_error = first_error or exc

@@ -32,6 +32,20 @@ export function setupSettings(api, getSettings, apply) {
       label.hidden = !label.dataset.for.split(" ").includes(provider);
     }
     field.model.value = drafts.models[provider] ?? "";
+    // Claude's models are chosen from a list. A name that was typed in an older version stays available.
+    const listed = provider === "claude";
+    const choice = field.model_choice;
+    choice.hidden = !listed;
+    field.model.hidden = listed;
+    if (listed) {
+      choice.querySelector("[data-saved]")?.remove();
+      if (![...choice.options].some((option) => option.value === field.model.value)) {
+        const saved = new Option(field.model.value, field.model.value);
+        saved.dataset.saved = "";
+        choice.append(saved);
+      }
+      choice.value = field.model.value;
+    }
     field.base_url.value = drafts.base_urls[provider] ?? "";
     field.key.value = drafts.api_keys[provider] ?? "";
     field.key.placeholder = settings.has_key[provider] ? "מפתח שמור" : "";
@@ -46,6 +60,7 @@ export function setupSettings(api, getSettings, apply) {
     if (field.key.value) drafts.api_keys[shown] = field.key.value;
   };
 
+  field.model_choice.addEventListener("change", () => { field.model.value = field.model_choice.value; });
   field.provider.addEventListener("change", () => {
     keepDraft();
     shown = field.provider.value;

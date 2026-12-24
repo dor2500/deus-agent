@@ -254,6 +254,10 @@ class Api:
     def finish_listening(self) -> None:
         self._agent.finish_listening()
 
+    def get_ready(self) -> None:
+        """The user began to write."""
+        self._agent.get_ready()
+
     def ask(self, text: str) -> None:
         self._agent.ask(str(text))
 

@@ -7,12 +7,15 @@ overwrite a newer turn.
 
 import base64
 import logging
+import queue
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Callable, Iterator
+from typing import Callable
 
 from src import brain, shortcuts
 from src.audio import local_whisper, stt, tts
+from src.audio.draft import Draft
 from src.audio.interrupt import Interrupter
 from src.audio.recorder import Recorder
 from src.audio.wake import WakeListener, called_by_name, strip_phrase
@@ -47,6 +50,7 @@ class Agent:
         self._lock = threading.RLock()
         self._turn = 0
         self._recorder: Recorder | None = None
+        self._draft: Draft | None = None
         self._on_wake = on_wake
         self._on_nothing = on_nothing
         self._wake: WakeListener | None = None
@@ -130,15 +134,23 @@ class Agent:
             try:
                 stt.check(self.config)
                 self._woken = take_lead is not None
+                # An online service would charge for a draft that is then dropped.
+                draft = self._draft = Draft(lambda wav: stt.transcribe(self.config, wav)) if stt.is_local(self.config) else None
+                self.get_ready()
                 self._recorder = Recorder(
                     self.config["microphone"],
                     on_level=lambda level: self._emit("mic_level", level=round(level, 3)),
                     on_end=lambda: self.finish_listening(turn),
                     take_lead=take_lead,
+                    on_pause=draft.start if draft else None,
                 )
                 self._recorder.auto_stop = auto_stop
             except Exception as exc:
                 self._fail(turn, exc)
+
+    def get_ready(self) -> None:
+        """A question is coming: start what takes time."""
+        threading.Thread(target=brain.warm, args=(self.config,), daemon=True).start()
 
     def enable_auto_stop(self) -> None:
         with self._lock:
@@ -153,13 +165,15 @@ class Agent:
             recorder, self._recorder = self._recorder, None
             woken, sure = self._woken, self._sure
             wav = recorder.stop()
+            draft, speech = self._draft, recorder.speech
             if wav is None:
                 self._advance(turn, State.IDLE, ("notice", {"text": "לא שמעתי דבר."}))
                 if woken:
                     self._on_nothing()
                 return
             self._set_state(State.THINKING)
-        threading.Thread(target=self._run, args=(turn, None, wav, woken, sure), daemon=True).start()
+        threading.Thread(target=self._run, args=(turn, None, wav, woken, sure),
+                         kwargs={"draft": lambda: draft.text(speech) if draft else None}, daemon=True).start()
 
     def ask(self, text: str) -> None:
         text = text.strip()[:8000]
@@ -197,10 +211,15 @@ class Agent:
     # -- Worker ------------------------------------------------------------
 
     def _run(self, turn: int, text: str | None, wav: bytes | None, woken: bool = False,
-             sure: bool = True, spoken: bool = False) -> None:
+             sure: bool = True, spoken: bool = False, draft: Callable[[], str | None] = lambda: None) -> None:
+        voice = None
+        began = time.monotonic()
         try:
             if text is None:
-                text = stt.transcribe(self.config, wav)
+                text = draft()
+                if text is None:
+                    text = stt.transcribe(self.config, wav)
+                log.info("Understood after %.1f s", time.monotonic() - began)
                 if woken and not sure and not called_by_name(text):
                     # Somebody only mentioned him. The words are dropped here.
                     log.info("Not a call after all")
@@ -221,16 +240,21 @@ class Agent:
                 return
             history = self.memory.recent(CONTEXT_MESSAGES) + [{"role": "user", "content": text}]
             registry.load_all()
+            voice = _Voice(self, turn)
             answer = (self._approval(text, spoken or wav is not None, history) or self._routine(text) or shortcuts.run(text)
-                      or brain.think(self.config, history))
+                      or brain.think(self.config, history, voice.hear))
+            log.info("Answered after %.1f s", time.monotonic() - began)
             looked, screen.looked = screen.looked, False
             with self._lock:
                 if not self._advance(turn, None, ("message", {"role": "assistant", "text": answer})):
                     return
                 self.memory.add_exchange(text, answer, looked)
-            self._speak(turn, answer)
+            voice.finish(answer)
         except Exception as exc:
             self._fail(turn, exc)
+        finally:
+            if voice:
+                voice.close()
 
     def _approval(self, text: str, spoken: bool, history: list[dict]) -> str | None:
         """Handle a yes or a no, and carry on with a task that was waiting for it."""
@@ -273,24 +297,69 @@ class Agent:
             self._fail(turn, exc)
 
     def _speak(self, turn: int, answer: str) -> None:
+        voice = _Voice(self, turn)
+        try:
+            voice.finish(answer)
+        finally:
+            voice.close()
+
+
+class _Voice:
+    """Speaks one answer. The first sentences may start before the rest of the answer exists.
+
+    Sentences are synthesized in parallel but delivered in order.
+    """
+
+    def __init__(self, agent: Agent, turn: int):
+        self._agent, self._turn = agent, turn
+        self._count = 0  # Sentences on their way.
+        self._parts: queue.Queue = queue.Queue()
+        self._pool: ThreadPoolExecutor | None = None
+        self._thread: threading.Thread | None = None
+        self._problem: Exception | None = None
+
+    def hear(self, text: str) -> None:
+        """The answer so far. Its last sentence may still grow, so it waits."""
+        self._add(text, tts.split_sentences(text)[self._count:-1], False)
+
+    def finish(self, answer: str) -> None:
+        """The whole answer. Returns once all of it was handed over."""
         chunks = tts.split_sentences(answer)
         if not chunks:
-            self._advance(turn, State.IDLE)
+            self._agent._advance(self._turn, State.IDLE)
             return
-        self._interrupter.speaking = answer
-        # Sentences are synthesized in parallel but delivered in order.
-        pool = ThreadPoolExecutor(max_workers=3)
-        try:
-            self._deliver(turn, chunks, pool.map(lambda c: tts.synthesize(self.config, c), chunks))
-        finally:
-            pool.shutdown(wait=False, cancel_futures=True)
+        # There is always something left, because the last sentence so far is held back.
+        self._add(answer, chunks[self._count:] or chunks[-1:], True)
+        self._thread.join()
+        if self._problem:
+            raise self._problem
 
-    def _deliver(self, turn: int, chunks: list[str], audio_parts: Iterator[bytes]) -> None:
-        for index, (chunk, audio) in enumerate(zip(chunks, audio_parts)):
-            event = ("speech", {
-                "audio": base64.b64encode(audio).decode(),
-                "text": chunk,
-                "last": index == len(chunks) - 1,
-            })
-            if not self._advance(turn, State.SPEAKING if index == 0 else None, event):
-                return
+    def _add(self, text: str, chunks: list[str], ends: bool) -> None:
+        if not chunks:
+            return
+        if not self._thread:
+            self._pool = ThreadPoolExecutor(max_workers=3)
+            self._thread = threading.Thread(target=self._deliver, daemon=True)
+            self._thread.start()
+        self._agent._interrupter.speaking = text
+        for index, chunk in enumerate(chunks):
+            audio = self._pool.submit(tts.synthesize, self._agent.config, chunk)
+            self._parts.put((chunk, audio, ends and index == len(chunks) - 1))
+        self._count += len(chunks)
+
+    def _deliver(self) -> None:
+        first = True
+        try:
+            while part := self._parts.get():
+                chunk, audio, last = part
+                event = ("speech", {"audio": base64.b64encode(audio.result()).decode(), "text": chunk, "last": last})
+                if not self._agent._advance(self._turn, State.SPEAKING if first else None, event) or last:
+                    return
+                first = False
+        except Exception as exc:
+            self._problem = exc
+
+    def close(self) -> None:
+        self._parts.put(None)
+        if self._pool:
+            self._pool.shutdown(wait=False, cancel_futures=True)

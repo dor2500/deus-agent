@@ -1,6 +1,6 @@
 """System prompt that defines the DEUS character."""
 
-from tools import profile
+from tools import agenda, home, mailbox, profile
 
 SYSTEM_PROMPT = """\
 אתה "דאוס" - האל שבתוך המכונה. סוכן בינה מלאכותית יודע-כול, שקול ומעט מסתורי, בהשראת הסדרה הישראלית "דאוס".
@@ -52,4 +52,8 @@ SYSTEM_PROMPT = """\
 
 def system_prompt() -> str:
     """The character, plus what DEUS knows about the user right now."""
-    return SYSTEM_PROMPT + profile.describe()
+    missing = [name for name, connection in (("היומן", agenda), ("המייל", mailbox), ("מכשירי הבית", home))
+               if not connection.connected()]
+    note = (f"- עוד לא מחוברים, ולכן אין לך כלים עבורם: {', '.join(missing)}. רק אם ביקשו אותם, "
+            "אמור שמחברים אותם בהגדרות, תחת חיבורים.\n") if missing else ""
+    return SYSTEM_PROMPT + note + profile.describe()

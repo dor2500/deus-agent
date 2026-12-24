@@ -8,6 +8,7 @@ To add a tool, create a module in this folder with a decorated function:
 All parameters are required. Return anything JSON-serializable. Pass action=True
 when the tool changes something, so it runs only when the model asks for it.
 Add reads=True when its result is the answer, so the model sees it before it speaks.
+ready says whether the tool can work now. One that cannot is not offered, which saves a useless round.
 """
 
 import importlib
@@ -31,13 +32,14 @@ class Tool:
     function: Callable
     action: bool = False
     reads: bool = False
+    ready: Callable[[], bool] = lambda: True
 
 
 _registry: dict[str, Tool] = {}
 
 
 def tool(name: str, description: str, properties: dict | None = None, action: bool = False,
-         reads: bool = False):
+         reads: bool = False, ready: Callable[[], bool] = lambda: True):
     properties = properties or {}
     schema = {
         "type": "object",
@@ -47,7 +49,7 @@ def tool(name: str, description: str, properties: dict | None = None, action: bo
     }
 
     def register(function: Callable) -> Callable:
-        _registry[name] = Tool(name, description, schema, function, action, reads)
+        _registry[name] = Tool(name, description, schema, function, action, reads, ready)
         return function
 
     return register
@@ -60,7 +62,7 @@ def load_all() -> list[Tool]:
                 importlib.import_module(f"tools.{module.name}")
             except Exception:
                 log.exception("Tool module %s failed to load", module.name)
-    return [_registry[name] for name in sorted(_registry)]
+    return [_registry[name] for name in sorted(_registry) if _registry[name].ready()]
 
 
 def run(name: str, arguments: dict) -> tuple[str, bool]:

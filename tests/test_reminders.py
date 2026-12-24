@@ -116,7 +116,7 @@ def test_steps_that_need_results_continue(config, memory, monkeypatch):
 
     answers, prompts = [step(more=True), step(), "never"], []
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
-    monkeypatch.setattr(local_cli, "_run", lambda *a: prompts.append(a[-1]) or answers.pop(0))
+    monkeypatch.setattr(local_cli._Talk, "ask", lambda *a: prompts.append(a[-1]) or answers.pop(0))
     assert brain.think(config, [{"role": "user", "content": "x"}]) == "בוצע."
     assert len(prompts) == 2 and '"volume": 10' in prompts[1]
 
@@ -127,7 +127,7 @@ def test_task_goes_on_after_an_approval(agent, config, monkeypatch, bare_compute
     act = {"tool": "open_website", "arguments": {"url": "https://a.example"}}
     answers = [json.dumps({"code": "c0de", "actions": [act], "say": "", "more": True}), "הסוף."]
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
-    monkeypatch.setattr(local_cli, "_run", lambda *a: asked.append(a[-1]) or answers.pop(0))
+    monkeypatch.setattr(local_cli._Talk, "ask", lambda *a: asked.append(a[-1]) or answers.pop(0))
     monkeypatch.setattr(screen, "begin", lambda *_: screen.mark_outside())
     agent._run(agent._begin(State.THINKING), "משימה", None)
     assert consent.question() and bare_computer == []

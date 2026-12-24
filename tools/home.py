@@ -184,15 +184,15 @@ def check() -> str:
         return f"הבית מחובר. מכשירים: {len(_devices())}."
 
 
-def _connected() -> bool:
-    return bool(_config["home_id"] and _config.api_key("home"))
+def connected() -> bool:
+    return bool(_config and _config["home_id"] and _config.api_key("home"))
 
 
 @tool("home_devices", "The user's smart home devices: lights, plugs, air conditioners, boilers, shutters and sensors, with "
       "their state and what each accepts. Use it before control_home, to learn the exact name and control.",
-      action=True, reads=True)
+      action=True, reads=True, ready=connected)
 def home_devices() -> dict:
-    if not _connected():
+    if not connected():
         return {"error": MISSING}
     with _lock:
         return {"devices": [{
@@ -205,9 +205,9 @@ def home_devices() -> dict:
 
 @tool("control_home", "Change one thing in one home device. device is its exact name and control its exact code, both from "
       "home_devices. value is on, off, a number in the listed range, one of the listed words, or a colour like #ff8800.",
-      {"device": {"type": "string"}, "control": {"type": "string"}, "value": {"type": "string"}}, action=True)
+      {"device": {"type": "string"}, "control": {"type": "string"}, "value": {"type": "string"}}, action=True, ready=connected)
 def control_home(device: str, control: str, value: str) -> dict:
-    if not _connected():
+    if not connected():
         return {"error": MISSING}
     with _lock:
         same = [d for d in _devices() if d.get("name", "").strip() == device.strip()]

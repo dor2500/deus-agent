@@ -16,7 +16,8 @@ log = logging.getLogger(__name__)
 RATE = 16000
 BLOCK = 512  # 32 ms
 BLOCK_SECONDS = BLOCK / RATE
-SILENCE_SECONDS = 1.3
+SILENCE_SECONDS = 1.0
+PAUSE_SECONDS = 0.35  # Long enough to be worth a draft.
 NO_SPEECH_SECONDS = 8.0
 MAX_SECONDS = 60.0
 WAKE_PHRASE_SECONDS = 1.35
@@ -94,17 +95,21 @@ class Recorder:
         on_level: Callable[[float], None],
         on_end: Callable[[], None],
         take_lead: Callable[[], list[np.ndarray]] | None = None,
+        on_pause: Callable[[bytes, float], None] | None = None,
     ):
         """on_end fires once, from its own thread, when recording should stop.
 
         take_lead returns audio captured before this recorder existed. It is
         called once the new stream runs, so no word is lost in between.
+        on_pause gets the recording so far, and its seconds of speech, at each short silence.
         """
         self.auto_stop = False
         self._blocks: list[np.ndarray] = []
         self._detector = SilenceDetector()
         self._on_level = on_level
         self._on_end = on_end
+        self._on_pause = on_pause
+        self._paused_at = 0.0  # Seconds of speech at the last pause.
         self._ended = False
         self._stream = open_stream(device, self._on_block)
         if take_lead:
@@ -118,6 +123,11 @@ class Recorder:
         self._blocks.append(block)
         rms = loudness(block)
         self._on_level(min(1.0, rms * 9) ** 0.6)
+        detector = self._detector
+        if (self._on_pause and detector.has_speech and detector.quiet >= PAUSE_SECONDS
+                and detector.speech != self._paused_at and not self._ended):
+            self._paused_at = detector.speech
+            threading.Thread(target=self._on_pause, args=(self._wav(), detector.speech), daemon=True).start()
         finished = self._detector.feed(rms) and self.auto_stop
         if (finished or self._detector.elapsed >= MAX_SECONDS) and not self._ended:
             self._ended = True
@@ -129,6 +139,13 @@ class Recorder:
         self._stream.close()
         if not self._detector.has_speech:
             return None
+        return self._wav()
+
+    @property
+    def speech(self) -> float:
+        return self._detector.speech
+
+    def _wav(self) -> bytes:
         output = io.BytesIO()
         with wave.open(output, "wb") as wav:
             wav.setnchannels(1)

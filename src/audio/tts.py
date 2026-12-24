@@ -27,7 +27,9 @@ _URL = re.compile(r"https?://\S+")
 
 def split_sentences(text: str, minimum: int = 24) -> list[str]:
     """Split a reply into chunks, so the first one can play while others load."""
-    clean = _MARKUP.sub("", _URL.sub("", text))
+    clean = _MARKUP.sub("", _URL.sub("", text)).lstrip()
+    # A long first sentence starts at its first comma, so DEUS begins to speak sooner.
+    clean = re.sub(rf"^([^.!?…\n]{{{minimum},}}?,)\s+", r"\1\n", clean)
     pieces = [p.strip() for p in re.split(r"(?<=[.!?…])\s+|\n+", clean)]
     chunks: list[str] = []
     for piece in pieces:

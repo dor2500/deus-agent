@@ -112,7 +112,7 @@ def test_song_skips_adverts(screen, bare_computer, monkeypatch):
 def test_question_replaces_what_the_ai_said(screen, config, monkeypatch):
     from src.brain import local_cli
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
-    monkeypatch.setattr(local_cli, "_run", lambda *_: json.dumps({"code": "c0de", "actions": [
+    monkeypatch.setattr(local_cli._Talk, "ask", lambda *_: json.dumps({"code": "c0de", "actions": [
         {"tool": "press_keys", "arguments": {"keys": "enter"}},
         {"tool": "press_keys", "arguments": {"keys": "esc"}}], "say": "שלחתי."}))
     assert "לאשר" in brain.think(config, [{"role": "user", "content": "שלח"}])

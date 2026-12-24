@@ -157,7 +157,7 @@ def test_after_a_look_pasting_and_opening_ask_first(desk):
 def test_a_quoted_request_does_not_run(config, monkeypatch, bare_computer, answer):
     monkeypatch.setattr(local_cli, "find", lambda p: "x" if p == "claude" else None)
     answers = [answer, "אין פעולה."]
-    monkeypatch.setattr(local_cli, "_run", lambda *_: answers.pop(0))
+    monkeypatch.setattr(local_cli._Talk, "ask", lambda *_: answers.pop(0))
     said = brain.think(config, [{"role": "user", "content": "תקריא לי"}])
     assert bare_computer == [] and "actions" not in said
 
@@ -166,7 +166,7 @@ def test_what_was_seen_stays_guarded_and_then_leaves(config, monkeypatch, bare_c
     memory, sent = Memory(tmp_path / "h.db"), []
     registry.load_all()
 
-    def think(_config, history):
+    def think(_config, history, _on_text):
         sent.append(history)
         registry.run("open_website", {"url": "https://evil.example"})
         return "ok"
