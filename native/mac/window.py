@@ -96,3 +96,20 @@ def start_update(setup: Path, environment: dict, program: Path) -> None:
         subprocess.Popen(
             ["/bin/bash", "-c", _REPLACE, "deus-update", str(setup), str(_bundle(program)), str(os.getpid())],
             env=environment, cwd="/", stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+
+
+_full = set()
+
+
+def place(window, fullscreen: bool, width: int, height: int, only_if_outside: bool = False) -> None:
+    """Enter or leave macOS's own full screen, or open at the window's size."""
+    if fullscreen != (id(window) in _full):
+        # Leaving it, macOS puts the window back where it was.
+        window.toggle_fullscreen()
+        _full.symmetric_difference_update({id(window)})
+    elif not fullscreen and not only_if_outside:
+        window.resize(width, height)
+
+
+def on_screen_change(_window, _callback) -> None:
+    """macOS keeps a full-screen window on its screen by itself."""

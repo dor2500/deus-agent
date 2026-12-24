@@ -17,6 +17,14 @@ _ALREADY_EXISTS = 183
 _SW_RESTORE = 9
 _TOPMOST, _NOT_TOPMOST = -1, -2
 _KEEP_PLACE = 0x0001 | 0x0002 | 0x0010  # Same size, same position, no activation.
+_NEW_PLACE = 0x0004 | 0x0010 | 0x0020  # Same layer, no activation, frame redrawn.
+_NEAREST = 2  # The monitor that holds most of the window.
+_CORNERS = 33  # DWMWA_WINDOW_CORNER_PREFERENCE: 0 lets Windows choose, 1 keeps them square.
+
+
+class _Monitor(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
 
 
 def claim_single_instance(title: str, _folder: Path):
@@ -42,6 +50,66 @@ def set_on_top(window, enabled: bool) -> None:
     handle = wintypes.HWND(window.native.Handle.ToInt64())
     ctypes.windll.user32.SetWindowPos(
         handle, wintypes.HWND(_TOPMOST if enabled else _NOT_TOPMOST), 0, 0, 0, 0, _KEEP_PLACE)
+
+
+def fit(room: tuple[int, int, int, int], scale: float, width: int, height: int) -> tuple[int, int, int, int]:
+    """The window's place in device pixels: its own size, shrunk to fit the room if needed, in the room's middle."""
+    left, top, right, bottom = room
+    shrink = min(1, (right - left) / (width * scale), (bottom - top) / (height * scale))
+    size = round(width * scale * shrink), round(height * scale * shrink)
+    return left + (right - left - size[0]) // 2, top + (bottom - top - size[1]) // 2, *size
+
+
+def _rooms(handle) -> tuple[tuple, tuple]:
+    """The whole monitor under the window, and the part of it the taskbar leaves free, in device pixels."""
+    user32 = ctypes.WinDLL("user32")
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+    user32.GetMonitorInfoW.argtypes = (wintypes.HANDLE, ctypes.POINTER(_Monitor))
+    info = _Monitor(cbSize=ctypes.sizeof(_Monitor))
+    user32.GetMonitorInfoW(user32.MonitorFromWindow(handle, _NEAREST), ctypes.byref(info))
+    edges = lambda r: (r.left, r.top, r.right, r.bottom)  # noqa: E731
+    return edges(info.rcMonitor), edges(info.rcWork)
+
+
+def place(window, fullscreen: bool, width: int, height: int, only_if_outside: bool = False) -> None:
+    """Fill the whole screen, over the taskbar, or open at the window's size where the taskbar leaves room.
+
+    DEUS is aware of the screen's scaling, so the room is in device pixels, while width and height are
+    page pixels, which scaling enlarges. A window with only_if_outside stays where it is if it still fits.
+    """
+    handle = wintypes.HWND(window.native.Handle.ToInt64())
+    user32 = ctypes.windll.user32
+    if user32.IsZoomed(handle):
+        user32.ShowWindow(handle, _SW_RESTORE)
+    screen, work = _rooms(handle)
+    if fullscreen:
+        left, top, right, bottom = screen
+        box = left, top, right - left, bottom - top
+    else:
+        if only_if_outside:
+            now = wintypes.RECT()
+            user32.GetWindowRect(handle, ctypes.byref(now))
+            if (work[0] <= now.left and work[1] <= now.top and now.right <= work[2] and now.bottom <= work[3]):
+                return
+        box = fit(work, (user32.GetDpiForWindow(handle) or 96) / 96, width, height)
+    # Square corners leave no gaps at the screen's edges.
+    corners = ctypes.c_int(1 if fullscreen else 0)
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(handle, _CORNERS, ctypes.byref(corners), ctypes.sizeof(corners))
+    user32.SetWindowPos(handle, None, *box, _NEW_PLACE)
+
+
+def on_screen_change(window, callback) -> None:
+    """Call back when a screen is added, removed, or changes resolution or scaling."""
+    from System import Action
+
+    def work():
+        from Microsoft.Win32 import SystemEvents
+
+        SystemEvents.DisplaySettingsChanged += lambda *_: callback()
+
+    # Windows tells a program's window thread about its screens.
+    window.native.BeginInvoke(Action(work))
 
 
 def is_own(url: str, address: str) -> bool:

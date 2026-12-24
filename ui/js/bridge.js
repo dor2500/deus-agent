@@ -3,7 +3,7 @@
 
 const mockSettings = {
   provider: "auto", stt_provider: "auto", speaker: "deus", volume: 0.85,
-  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, ready: true,
+  speech_rate: 0, metallic: false, wake_word: true, interrupt: true, camera: false, user_name: "נועם", facts: [{ id: 1, content: "עובד בתמיכה טכנית" }, { id: 2, content: "אוהב קפה שחור בלי סוכר" }], reminders: [{ id: 1, text: "להתקשר לאמא", at: 1798650000, repeat: "" }], routines: [{ id: 1, phrase: "בוקר טוב" }], microphone: "", always_on_top: false, fullscreen: false, ready: true,
   installed: { claude: true, antigravity: true, codex: false, ollama: true },
   local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },

@@ -99,11 +99,32 @@ function applySettings(next) {
   speech.setVolume(next.volume);
   speech.setMetallic(next.metallic);
   $("pin").setAttribute("aria-pressed", next.always_on_top);
+  showFullscreen(next.fullscreen);
   $("model").title = next.models[next.provider] || next.provider;
   const systemVoice = $("voice").querySelector("[value=windows]");
   systemVoice.hidden = !next.system_voice;
   if (next.mac) systemVoice.textContent = "קול: Mac";
   $("access").textContent = `${next.ready ? "גישה מאושרת" : "לא נמצאה בינה"} • הצפנה פעילה`;
+}
+
+const FULLSCREEN_ICON = { true: "M6 2.5V6H2.5m11 0H10V2.5m0 11V10h3.5m-11 0H6v3.5", false: "M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10m-4 0H2.5V10" };
+
+function showFullscreen(enabled) {
+  const button = $("fullscreen");
+  button.setAttribute("aria-pressed", enabled);
+  button.title = enabled ? "יציאה ממסך מלא (F11)" : "מסך מלא (F11)";
+  button.setAttribute("aria-label", enabled ? "יציאה ממסך מלא" : "מסך מלא");
+  button.querySelector("path").setAttribute("d", FULLSCREEN_ICON[Boolean(enabled)]);
+  // A full screen is not dragged.
+  document.body.classList.toggle("fullscreen", Boolean(enabled));
+}
+
+function toggleFullscreen() {
+  if (!settings) return;
+  const enabled = !settings.fullscreen;
+  settings.fullscreen = enabled;
+  showFullscreen(enabled);
+  api.set_fullscreen(enabled);
 }
 
 // Talking: a tap listens until silence, a hold listens until release.
@@ -134,6 +155,11 @@ function isTyping(target) {
 function bindControls() {
   addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state !== "idle" && !$("settings").open) api.cancel();
+    if (event.key === "F11") {
+      event.preventDefault();
+      if (!event.repeat) toggleFullscreen();
+      return;
+    }
     if (event.code !== "Space" || isTyping(event.target)) return;
     event.preventDefault();
     if (!event.repeat) pressTalk();
@@ -148,6 +174,7 @@ function bindControls() {
   addEventListener("blur", releaseTalk);
 
   $("minimize").addEventListener("click", () => api.minimize());
+  $("fullscreen").addEventListener("click", toggleFullscreen);
   $("close").addEventListener("click", () => {
     // The metal draws in and the eye shuts before the window goes.
     speech.stop();
