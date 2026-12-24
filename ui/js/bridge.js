@@ -8,7 +8,8 @@ const mockSettings = {
   local_speech: true, missing_mb: 0, system_voice: true, mac: false,
   models: { claude: "sonnet", antigravity: "", codex: "", gemini: "gemini-flash-latest", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6", ollama: "" },
   base_urls: { openai: "https://api.openai.com/v1", ollama: "http://localhost:11434/v1" },
-  has_key: { gemini: true, openai: false, anthropic: false },
+  mail_address: "", mail_server: "", home_id: "",
+  has_key: { gemini: true, openai: false, anthropic: false, calendar: true, mail: false, home: false },
 };
 
 const mock = {
@@ -16,6 +17,7 @@ const mock = {
   get_microphones: async () => [],
   save_settings: async () => mockSettings,
   get_settings: async () => mockSettings,
+  check_connection: async () => ({ text: "היומן מחובר. אירועים בשבוע הקרוב: 4." }),
   check_update: async () => ({ version: "9.9" }),
 };
 

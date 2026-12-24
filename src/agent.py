@@ -20,7 +20,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.state import State
-from tools import consent, profile, registry, reminders, routines, screen
+from tools import agenda, consent, home, mailbox, profile, registry, reminders, routines, screen
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +39,8 @@ class Agent:
         profile.bind(config, memory)
         reminders.bind(memory)
         routines.bind(memory)
+        for connection in (agenda, mailbox, home):
+            connection.bind(config)
         self.state = State.IDLE
         self._emit = emit
         screen.on_look = lambda: emit("looking")

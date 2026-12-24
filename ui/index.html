@@ -132,6 +132,25 @@
       </details>
       <details id="reminders"><summary></summary><ul></ul></details>
       <details id="routines"><summary></summary><ul></ul></details>
+      <details id="connections">
+        <summary>חיבורים: יומן, מייל והבית</summary>
+        <p>מה שדאוס קורא כאן נשלח לבינה שבחרת, רק כשביקשת. הפרטים נשמרים מוצפנים במחשב הזה.</p>
+        <fieldset data-connection="calendar">
+          <legend>יומן, לקריאה בלבד</legend>
+          <label>קישור iCal סודי <input name="calendar" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>
+        </fieldset>
+        <fieldset data-connection="mail">
+          <legend>מייל, שליחה רק באישור בכתב</legend>
+          <label>כתובת <input name="mail_address" dir="ltr" autocomplete="off" spellcheck="false"></label>
+          <label>סיסמת אפליקציה <input name="mail" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>
+          <label>שרת, רק אם צריך <input name="mail_server" dir="ltr" placeholder="imap.example.com" autocomplete="off" spellcheck="false"></label>
+        </fieldset>
+        <fieldset data-connection="home">
+          <legend>מכשירי Tuya ו-Smart Life</legend>
+          <label>Access ID <input name="home_id" dir="ltr" autocomplete="off" spellcheck="false"></label>
+          <label>Access Secret <input name="home" type="password" dir="ltr" autocomplete="off" spellcheck="false"></label>
+        </fieldset>
+      </details>
       <div id="speech-model">
         <p id="speech-model-text"></p>
         <button type="button" id="download-speech"></button>

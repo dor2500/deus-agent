@@ -23,7 +23,7 @@ from src.config import Config
 from src.errors import DeusError
 from src.memory import Memory
 from src.paths import resource_root
-from tools import camera, computer, reminders
+from tools import agenda, camera, computer, home, mailbox, reminders
 
 log = logging.getLogger(__name__)
 
@@ -219,6 +219,14 @@ class Api:
 
     def get_settings(self) -> dict:
         return self._settings()
+
+    def check_connection(self, name: str) -> dict:
+        """Try the calendar, the mail or the home devices with the saved details."""
+        try:
+            return {"text": {"calendar": agenda, "mail": mailbox, "home": home}[name].check()}
+        except DeusError as exc:
+            log.warning("Connection %s failed: %s", name, exc.detail or type(exc).__name__)
+            return {"error": str(exc)}
 
     def forget_fact(self, fact_id: int) -> None:
         self._memory.delete_fact(int(fact_id))

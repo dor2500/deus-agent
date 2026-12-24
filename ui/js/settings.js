@@ -67,6 +67,7 @@ export function setupSettings(api, getSettings, apply) {
     field.camera.checked = settings.camera;
     field.user_name.value = settings.user_name;
     showLists(settings);
+    connections.forEach((show) => show(settings));
     showProvider();
     showSpeechModel({});
     const names = await api.get_microphones();
@@ -117,6 +118,49 @@ export function setupSettings(api, getSettings, apply) {
       (reminder) => `${reminder.text} · ${when(reminder)}`, (id) => api.delete_reminder(id));
     showList("routines", routines, (n) => `שגרות (${n})`, (routine) => routine.phrase, (id) => api.delete_routine(id));
   }
+
+  // Each connection is saved and tried on its own, without closing the settings.
+  const PLAIN = { calendar: [], mail: ["mail_address", "mail_server"], home: ["home_id"] };
+  const connections = [...form.querySelectorAll("[data-connection]")].map((box) => {
+    const name = box.dataset.connection;
+    const row = document.createElement("div");
+    const said = document.createElement("p");
+    const connect = document.createElement("button");
+    const disconnect = document.createElement("button");
+    said.setAttribute("aria-live", "polite");
+    connect.type = disconnect.type = "button";
+    connect.textContent = "חיבור ובדיקה";
+    disconnect.textContent = "ניתוק";
+    row.append(said, connect, disconnect);
+    box.append(row);
+
+    const show = (settings) => {
+      for (const plain of PLAIN[name]) field[plain].value = settings[plain];
+      field[name].value = "";
+      field[name].placeholder = settings.has_key[name] ? "שמור" : "";
+      disconnect.hidden = !settings.has_key[name];
+    };
+    const save = async (secret, clear) => {
+      const changes = Object.fromEntries(PLAIN[name].map((plain) => [plain, clear ? "" : field[plain].value.trim()]));
+      if (secret !== undefined) changes.api_keys = { [name]: secret };
+      const settings = await api.save_settings(changes);
+      apply(settings);
+      show(settings);
+    };
+    connect.addEventListener("click", async () => {
+      connect.disabled = true;
+      said.textContent = "בודק...";
+      await save(field[name].value.trim() || undefined, false);
+      const { text, error } = await api.check_connection(name);
+      said.textContent = text ?? error;
+      connect.disabled = false;
+    });
+    disconnect.addEventListener("click", async () => {
+      await save("", true);
+      said.textContent = "נותק.";
+    });
+    return (settings) => { show(settings); said.textContent = ""; };
+  });
 
   let downloading = false;
   function showSpeechModel({ percent, error }) {

@@ -40,7 +40,11 @@ DEFAULTS = {
         "openai": "https://api.openai.com/v1",
         "ollama": "http://localhost:11434/v1",
     },
-    "api_keys": {"gemini": "", "openai": "", "anthropic": ""},
+    # The last three belong to the connections: a private calendar address, and the mail and Tuya passwords.
+    "api_keys": {"gemini": "", "openai": "", "anthropic": "", "calendar": "", "mail": "", "home": ""},
+    "mail_address": "",
+    "mail_server": "",
+    "home_id": "",
     # Named differently from version 1.2, so its saved voice does not hide the new one.
     "speaker": VOICES[0],
     "speech_rate": 0,
@@ -81,7 +85,7 @@ def _merge(base: dict, changes: dict) -> dict:
                 low, high = _RANGES[key]
                 result[key] = type(current)(min(high, max(low, value)))
         elif isinstance(value, str):
-            result[key] = value
+            result[key] = value.strip()
     # An emptied model name or URL falls back to its default.
     for key in ("models", "stt_models", "base_urls"):
         for name, text in result[key].items():

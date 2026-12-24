@@ -21,8 +21,14 @@
   "api_keys": {
     "gemini": "",
     "openai": "",
-    "anthropic": ""
+    "anthropic": "",
+    "calendar": "",
+    "mail": "",
+    "home": ""
   },
+  "mail_address": "",
+  "mail_server": "",
+  "home_id": "",
   "speaker": "deus",
   "speech_rate": 0,
   "metallic": false,
