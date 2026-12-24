@@ -58,7 +58,8 @@ def main() -> None:
         js_api=api,
         width=WIDTH,
         height=HEIGHT,
-        min_size=(960, 540),
+        # Small enough for a small screen at high scaling, where the window shrinks to fit.
+        min_size=(640, 360),
         frameless=True,
         easy_drag=False,
         on_top=config["always_on_top"],

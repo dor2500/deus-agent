@@ -51,6 +51,7 @@ DEFAULTS = {
     "camera": False,
     "user_name": "",
     "always_on_top": False,
+    "fullscreen": False,
 }
 
 _RANGES = {"volume": (0, 1), "speech_rate": (-30, 30)}

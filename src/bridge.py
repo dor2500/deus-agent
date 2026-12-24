@@ -91,8 +91,10 @@ class Api:
 
     def _attach(self, window) -> None:
         self._window = window
-        # pywebview sizes the window before removing its frame, which shrinks it.
-        window.resize(WIDTH, HEIGHT)
+        # pywebview sizes the window before removing its frame, which shrinks it, and does not
+        # keep it clear of the taskbar. This also fits it to a small or scaled screen.
+        self._place()
+        window_system.on_screen_change(window, lambda: self._place(only_if_outside=True))
         self._tray = tray.Tray(
             window, str(resource_root() / "assets" / "deus_eye.ico"), self._show, self.close,
             self.minimize, self._set_visible)
@@ -261,6 +263,14 @@ class Api:
         self._pictures.put((number, data, problem))
 
     # -- Window ------------------------------------------------------------
+
+    def _place(self, only_if_outside: bool = False) -> None:
+        window_system.place(self._window, self._config["fullscreen"], WIDTH, HEIGHT, only_if_outside)
+
+    def set_fullscreen(self, enabled: bool) -> None:
+        """Cover the whole screen, taskbar included, or go back to a window. Remembered for next time."""
+        self._config.update({"fullscreen": bool(enabled)})
+        self._place()
 
     def set_on_top(self, enabled: bool) -> None:
         window_system.set_on_top(self._window, bool(enabled))
