@@ -19,6 +19,7 @@ if (-not (Test-Path $python)) {
 
 Invoke-Step 'Install dependencies' { & $python -m pip install --disable-pip-version-check -q -r requirements-dev.txt }
 Invoke-Step 'Generate icon' { & $python scripts/make_icon.py }
+Invoke-Step 'Generate terms' { & $python scripts/make_terms.py }
 if (-not $SkipTests) { Invoke-Step 'Run tests' { & $python -m pytest -q } }
 Invoke-Step 'Build executable' { & $python -m PyInstaller --noconfirm --clean --log-level WARN deus.spec }
 

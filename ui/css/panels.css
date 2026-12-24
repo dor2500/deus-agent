@@ -48,7 +48,7 @@ h2 { font-size: 18px; font-weight: 600; }
   background: rgb(8 20 27 / 94%); color: var(--ink);
   border: 1px solid var(--line); border-radius: 16px;
 }
-#settings::backdrop { background: rgb(3 8 12 / 62%); }
+#settings::backdrop, #terms::backdrop { background: rgb(3 8 12 / 62%); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 16px; }
 .fields label { display: grid; gap: 5px; color: var(--muted); align-content: start; }
 .fields label[hidden] { display: none; }
@@ -75,10 +75,26 @@ h2 { font-size: 18px; font-weight: 600; }
 #connections fieldset button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; }
 #speech-model, #version { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 14px; }
 #speech-model[hidden] { display: none; }
-#download-speech, #check-update { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; white-space: nowrap; }
-#check-update { border-color: var(--line); }
+#download-speech, #check-update, #open-terms { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; white-space: nowrap; }
+#check-update, #open-terms { border-color: var(--line); }
 #check-update.found { border-color: var(--accent); }
 #check-update:disabled { opacity: .5; cursor: default; }
 .actions { display: flex; gap: 10px; margin-top: 18px; }
 .actions button { padding: 8px 20px; border-radius: 8px; border: 1px solid var(--line); }
 .actions .primary { background: var(--accent); border-color: var(--accent); color: #03131a; font-weight: 600; }
+
+#terms {
+  margin: auto; width: 680px; max-width: 92vw; max-height: 90vh; padding: 24px 26px;
+  background: rgb(8 20 27 / 97%); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px;
+}
+#terms[open] { display: flex; flex-direction: column; }
+#terms-lead { margin-top: 8px; color: var(--muted); }
+#terms-text {
+  flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding: 4px 16px 14px;
+  border: 1px solid var(--line); border-radius: 10px; user-select: text; cursor: text;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent; overflow-wrap: anywhere;
+}
+#terms-text h3 { margin-top: 14px; font-size: 16px; font-weight: 600; }
+#terms-text p { margin-top: 4px; }
+#version-text { margin-inline-end: auto; }

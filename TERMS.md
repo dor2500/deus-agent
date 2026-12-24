@@ -20,31 +20,43 @@
 
 תשובות ותוצרים של בינה מלאכותית עלולים להיות שגויים. בדקו אותם לפני שמסתמכים עליהם. הם אינם ייעוץ רפואי, משפטי או פיננסי. חלים תנאי הספק שבחרתם, ועלויות המפתח שלכם עליכם.
 
-### 4. פרויקט מעריצים
+### 4. שליטה במחשב
+
+דאוס יכול לפתוח תוכנות ואתרים, ללחוץ, להקליד, ולשלוח מייל אם חיברתם אותו. הוא עלול לטעות בהבנת בקשה. בדקו כל פעולה לפני שמאשרים אותה, ואל תסתמכו עליו לתזכורות חיוניות, לבטיחות או למצבי חירום.
+
+### 5. הקלטה וצילום של אחרים
+
+המיקרופון, צילום המסך והמצלמה עלולים לקלוט גם אנשים אחרים. באחריותכם ליידע אותם ולקבל הסכמה כשצריך.
+
+### 6. גיל
+
+מי שעוד לא בן 18 צריך אישור של הורה או אפוטרופוס כדי להשתמש בדאוס.
+
+### 7. פרויקט מעריצים
 
 זהו פרויקט מעריצים לא רשמי. הוא לא מייצג את היצירה המקורית, את יוצריה או את שחקניה.
 
-### 5. שימוש אסור
+### 8. שימוש אסור
 
 אסור להשתמש בפרויקט לפעילות לא חוקית, לפגיעה באחרים, לגישה לא מורשית למערכות או להפרת זכויות יוצרים ופרטיות.
 
-### 6. צדדים שלישיים וסימני מסחר
+### 9. צדדים שלישיים וסימני מסחר
 
 הפרויקט עצמאי, ואינו קשור לגופים האלה או מאושר על ידם: היוצרים ובעלי הזכויות של הסדרה "דאוס". שמות, סימני מסחר, שירותים ותכנים של אחרים שייכים לבעליהם, ותנאי השימוש שלהם חלים עליהם.
 
-### 7. בלי אחריות (AS IS)
+### 10. בלי אחריות (AS IS)
 
 הפרויקט ניתן בחינם וכמות שהוא. אין התחייבות שהוא יתאים לצורך מסוים, יפעל בלי תקלות, יהיה זמין או ימשיך להתעדכן.
 
-### 8. הגבלת אחריות
+### 11. הגבלת אחריות
 
 ככל שהחוק מתיר, dor2500 ותורמים לפרויקט לא יישאו באחריות לנזק ישיר או עקיף מהשימוש בו, ובכלל זה אובדן מידע, נזק לציוד, חסימת חשבון או הפסד כספי. אין כאן הגבלה של אחריות שהחוק אוסר להגביל.
 
-### 9. פנייה של בעלי זכויות
+### 12. פנייה של בעלי זכויות
 
 בעלי זכויות שסבורים שתוכן בפרויקט פוגע בהם מוזמנים לפתוח [פנייה](https://github.com/dor2500/deus-agent/issues) עם פירוט התוכן והזכות. הפנייה תיבדק, ואם היא מוצדקת התוכן יוסר.
 
-### 10. שינויים ודין חל
+### 13. שינויים ודין חל
 
 התנאים עשויים להתעדכן, והגרסה שבריפוזיטורי היא הקובעת. חל הדין הישראלי, בכפוף להגנות צרכניות שאי אפשר לוותר עליהן.
 
@@ -64,30 +76,42 @@ No open-source licence has been chosen for this project, so all rights in dor250
 
 AI answers and output may be wrong. Check them before relying on them. They are not medical, legal or financial advice. Your chosen provider's terms apply, and you pay any costs on your own key.
 
-### 4. Fan project
+### 4. Control of your computer
+
+DEUS can open programs and sites, click, type, and send mail if you connect it. It may misunderstand a request. Check every action before approving it, and do not rely on it for vital reminders, safety or emergencies.
+
+### 5. Recording other people
+
+The microphone, screen capture and camera may also pick up other people. You are responsible for telling them and obtaining consent where needed.
+
+### 6. Age
+
+Anyone under 18 needs a parent's or guardian's permission to use DEUS.
+
+### 7. Fan project
 
 This is an unofficial fan project. It does not represent the original work, its creators or its actors.
 
-### 5. Prohibited use
+### 8. Prohibited use
 
 Do not use the project for unlawful activity, to harm others, to access systems without authorisation, or to infringe copyright or privacy.
 
-### 6. Third parties and trademarks
+### 9. Third parties and trademarks
 
 This is an independent project, not affiliated with or endorsed by the creators and rights holders of the TV series "Deus". Names, trademarks, services and content of others belong to their owners, and their own terms apply.
 
-### 7. No warranty (AS IS)
+### 10. No warranty (AS IS)
 
 The project is provided free of charge and as is. There is no promise that it will suit a particular purpose, work without faults, stay available or keep being updated.
 
-### 8. Limitation of liability
+### 11. Limitation of liability
 
 To the extent the law allows, dor2500 and contributors are not liable for direct or indirect damage arising from its use, including data loss, equipment damage, account bans or financial loss. Nothing here limits liability that the law does not allow to be limited.
 
-### 9. Rights holders
+### 12. Rights holders
 
 If you hold rights and believe content in this project infringes them, please open an [issue](https://github.com/dor2500/deus-agent/issues) describing the content and the right. It will be reviewed and, if justified, the content will be removed.
 
-### 10. Changes and governing law
+### 13. Changes and governing law
 
 These terms may be updated; the version in the repository applies. Israeli law governs, subject to consumer protections that cannot be waived.

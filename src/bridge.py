@@ -14,7 +14,7 @@ import threading
 from native import MAC, voice
 from native import tray
 from native import window as window_system
-from src import brain, updates
+from src import brain, terms, updates
 from src.agent import Agent
 from src.audio import local_voice, local_whisper, models, stt
 from src.audio.recorder import list_microphones
@@ -79,6 +79,7 @@ class Api:
         camera.is_on = lambda: config["camera"]
         camera._take = self._take_picture
         self._updating = threading.Lock()
+        self._started = False
 
     def _on_wake(self) -> None:
         # Brings the window back from the tray, so the eye is visible while listening.
@@ -103,7 +104,6 @@ class Api:
             window, str(resource_root() / "assets" / "deus_eye.ico"), self._show, self.close,
             self.minimize, self._set_visible)
         self._bus.start(window)
-        threading.Thread(target=self._watch_network, daemon=True).start()
 
     def _set_visible(self, visible: bool) -> None:
         self._hidden = not visible
@@ -129,13 +129,25 @@ class Api:
 
     def ready(self) -> dict:
         self._bus.page_ready()
+        self._start()
+        return {"settings": self._settings(), "history": self._memory.recent(200)}
+
+    def accept_terms(self) -> None:
+        self._config.update({"terms": terms.version()})
+        self._start()
+
+    def _start(self) -> None:
+        """Nothing listens, looks or connects before the user agreed to the terms."""
+        if self._started or not terms.accepted(self._config):
+            return
+        self._started = True
+        threading.Thread(target=self._watch_network, daemon=True).start()
         stt.preload(self._config)
         local_voice.preload()
         self._agent.update_wake_listener()
         self._clock.start()
         threading.Thread(target=computer.apps, daemon=True).start()
         threading.Thread(target=self._watch_updates, daemon=True).start()
-        return {"settings": self._settings(), "history": self._memory.recent(200)}
 
     def _settings(self) -> dict:
         return self._config.public() | {
@@ -148,6 +160,7 @@ class Api:
             "missing_mb": models.missing_mb(),
             "system_voice": voice.is_installed(),
             "mac": MAC,
+            "terms_accepted": terms.accepted(self._config),
         }
 
     def download_speech(self) -> None:

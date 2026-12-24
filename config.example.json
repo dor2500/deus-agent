@@ -39,5 +39,6 @@
   "camera": false,
   "user_name": "",
   "always_on_top": false,
-  "fullscreen": false
+  "fullscreen": false,
+  "terms": ""
 }

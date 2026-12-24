@@ -22,6 +22,7 @@ class _Handler(SimpleHTTPRequestHandler):
         ".webp": "image/webp",
         ".ico": "image/x-icon",
         ".ttf": "font/ttf",
+        ".txt": "text/plain; charset=utf-8",
         "": "application/octet-stream",
     }
 

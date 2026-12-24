@@ -166,6 +166,7 @@
       </div>
       <div id="version">
         <p id="version-text" aria-live="polite"></p>
+        <button type="button" id="open-terms">תנאי שימוש ופרטיות</button>
         <button type="button" id="check-update">בדיקת עדכונים</button>
       </div>
       <div class="actions">
@@ -173,6 +174,17 @@
         <button type="button" id="cancel-settings">ביטול</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="terms" aria-labelledby="terms-title">
+    <h2 id="terms-title">תנאי שימוש ופרטיות</h2>
+    <p id="terms-lead">כדי להשתמש בדאוס צריך לקרוא את התנאים ולהסכים להם. עד אז המיקרופון כבוי ושום דבר לא נשלח.</p>
+    <div id="terms-text" tabindex="0" role="document" aria-labelledby="terms-title"></div>
+    <div class="actions">
+      <button type="button" id="accept-terms" class="primary">קראתי את התנאים והסכמתי</button>
+      <button type="button" id="refuse-terms">יציאה</button>
+      <button type="button" id="close-terms">סגירה</button>
+    </div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

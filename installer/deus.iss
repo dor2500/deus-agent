@@ -28,6 +28,8 @@ DefaultDirName={localappdata}\Programs\DEUS
 DisableDirPage=auto
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
+; Made by scripts/make_terms.py. A silent update skips the page, and DEUS itself asks when the text is new.
+LicenseFile=..\assets\terms.txt
 PrivilegesRequired=lowest
 ; The guard is inherited by the copy of DEUS started on the last page. There it
 ; blocks symbolic links, which the Hugging Face cache uses, so an existing speech

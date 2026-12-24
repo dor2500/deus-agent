@@ -57,6 +57,8 @@ DEFAULTS = {
     "user_name": "",
     "always_on_top": False,
     "fullscreen": False,
+    # The date of the terms the user agreed to.
+    "terms": "",
 }
 
 _RANGES = {"volume": (0, 1), "speech_rate": (-30, 30)}

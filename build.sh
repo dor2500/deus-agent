@@ -7,6 +7,7 @@ cd "$(dirname "$0")"
 python=venv/bin/python
 $python -m pip install --disable-pip-version-check -q -r requirements-dev.txt
 $python scripts/make_icon.py
+$python scripts/make_terms.py
 [ "${1:-}" = "--skip-tests" ] || $python -m pytest -q
 $python -m PyInstaller --noconfirm --clean --log-level WARN deus.spec
 codesign --verify --deep --strict dist/DEUS.app

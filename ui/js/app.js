@@ -3,6 +3,7 @@ import { EyeHud } from "./eye.js";
 import { Speech } from "./audio.js";
 import { setupSettings } from "./settings.js";
 import { setupUpdates } from "./updates.js";
+import { askTerms, setupTerms } from "./terms.js";
 import { takePicture } from "./camera.js";
 import { Ears } from "./ears.js";
 
@@ -237,11 +238,13 @@ for (const name of ["dragover", "drop"]) addEventListener(name, (event) => event
 
 caption(HINT, true);
 api = await connected;
-bindControls();
 const showSpeechModel = setupSettings(api, () => settings, applySettings);
 const showUpdate = setupUpdates(api);
+setupTerms();
 const start = await api.ready();
 applySettings(start.settings);
+if (!start.settings.terms_accepted) await askTerms(api);
+bindControls();
 start.history.forEach((message) => addMessage(message.role, message.content));
 
 if (preview) {
