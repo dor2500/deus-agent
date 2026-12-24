@@ -6,8 +6,10 @@ including a request with two parts, goes to the AI.
 
 import json
 import re
+from datetime import datetime
 
 from native import MAC
+from src import numbers
 from tools import computer, consent, registry, screen
 
 _OPEN = re.compile(r"^(?:בבקשה )?(?:ת?פתחי?|ת?פעילי?|הפעל|הפעילי?|תריץ|הרץ)(?: לי)?(?: בבקשה)?(?: את)? (.+?)(?: בבקשה)?$")
@@ -46,6 +48,15 @@ _PHRASES = {
     ("השיר הבא", "תעביר שיר", "תעבור לשיר הבא"): ("next", "עברתי הלאה."),
     ("השיר הקודם", "תחזור לשיר הקודם"): ("previous", "חזרתי אחורה."),
 }
+_TIME = {"מה השעה", "מה השעה עכשיו", "איזה שעה", "איזו שעה עכשיו", "איזה שעה עכשיו", "תגיד לי מה השעה"}
+_DATE = {"איזה יום היום", "מה התאריך", "מה התאריך היום", "איזה תאריך היום", "מה היום"}
+_DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
+_MONTHS = ("ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר")
+_VOLUME = re.compile(r"^(?:ת?שי(?:ם|מי)|תעביר|תגביר|תנמיך|תוריד|תעלה|הגבר|הנמך)(?: לי)? את (?:ה?ווליום|עוצמת הקול|ה?עוצמה) (?:ל-? ?|על )(.+?)(?: אחוז(?:ים)?)?$")
+_LENGTH = r"((?:\S+ ){0,3}?(?:שניות|דקות|שעות|דקה וחצי|חצי דקה|דקה|רבע שעה|חצי שעה|שעה ורבע|שעה וחצי|שעה|שעתיים וחצי|שעתיים))"
+_REMIND = re.compile(rf"^(?:בבקשה )?תזכירי? לי (?:ב?עוד) {_LENGTH} (ל\S.*|ש\S.*)$")
+_TIMER = re.compile(rf"^(?:בבקשה )?(?:ת?שי(?:ם|מי)|תפעילי?|תכוון|תעשה)(?: לי)? טיימר (?:ל-? ?|של |על ){_LENGTH}$")
+_SECOND_REQUEST = re.compile(r" (?:ו?אחר כך|ואז|ות[א-ת]{2,}) ?")
 _COMMANDS = {phrase: action for phrases, action in _PHRASES.items() for phrase in phrases}
 
 
@@ -78,6 +89,25 @@ def run(text: str) -> str | None:
     if text in _COMMANDS:
         command, said = _COMMANDS[text]
         return _run("media_control", {"command": command}, said)
+
+    now = datetime.now()
+    if text in _TIME:
+        minutes = f" ו{numbers.say(now.minute)} דקות" if now.minute > 1 else " ודקה" if now.minute else " בדיוק"
+        return f"השעה {numbers.say((now.hour - 1) % 12 + 1)}{minutes}."
+    if text in _DATE:
+        day = _DAYS[now.weekday()]
+        return f"היום {'' if day == 'שבת' else 'יום '}{day}, {now.day} ב{_MONTHS[now.month - 1]}."
+    volume = _VOLUME.match(text)
+    percent = numbers.read(volume[1]) if volume else None
+    if percent is not None and percent <= 100:
+        return _run("set_volume", {"percent": percent}, f"העוצמה עכשיו {numbers.say(percent)} אחוז.")
+    timer = _TIMER.match(text)
+    reminder = timer or _REMIND.match(text)
+    seconds = numbers.read_seconds(reminder[1]) if reminder else None
+    if seconds and not _SECOND_REQUEST.search(text):
+        return _run("set_reminder", {
+            "text": "הטיימר הסתיים" if timer else reminder[2], "at": "", "in_seconds": seconds, "repeat": "once",
+        }, f"הפעלתי טיימר: {reminder[1]}." if timer else f"אזכיר לך בעוד {reminder[1]}.")
 
     if text in _SCROLLS:
         return _run("scroll", {"direction": _SCROLLS[text], "pages": 1}, "בוצע.")

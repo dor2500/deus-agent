@@ -3,12 +3,13 @@
 import sys
 import threading
 import time
+from datetime import datetime
 
 import numpy as np
 import pytest
 
 from src import agent as agent_module
-from src import brain
+from src import brain, numbers, shortcuts
 from src.agent import Agent
 from src.audio import local_whisper, recorder
 from src.audio.draft import Draft
@@ -16,7 +17,7 @@ from src.brain import claude_session, local_cli
 from src.memory import Memory
 from src.persona import system_prompt
 from src.state import State
-from tools import registry
+from tools import registry, reminders
 
 # Repeats each question in two pieces, the way Claude Code reports an answer.
 _CLAUDE = '''
@@ -190,3 +191,72 @@ def test_what_is_not_connected_is_not_offered(rig, config):
     assert "היומן, המייל, מכשירי הבית" in system_prompt()
     config.update({"api_keys": {"calendar": "https://cal.example/x.ics"}})
     assert "read_calendar" in names() and "אין לך כלים עבורם: המייל, מכשירי הבית" in system_prompt()
+
+
+def test_a_new_pause_replaces_a_waiting_draft():
+    gate, wrote = threading.Event(), []
+
+    def slow(wav):
+        gate.wait(3)
+        wrote.append(wav)
+        return wav.decode()
+
+    draft = Draft(slow)
+    for number, wav in enumerate((b"one", b"two", b"three")):
+        draft.start(wav, number)
+        time.sleep(0.02)
+    gate.set()
+    assert draft.text(2) == "three"
+    assert wrote == [b"one", b"three"]
+
+
+def test_claude_is_asked_to_skip_its_own_summary():
+    assert local_cli._claude("claude", "sonnet")[2]["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
+
+
+def test_numbers_are_read_the_way_they_are_said():
+    assert all(numbers.read(numbers.say(n)) == n == numbers.read(str(n)) for n in range(101))
+    assert numbers.say(45) == "ארבעים וחמש" and numbers.read("הרבה") is None
+    assert [numbers.read_seconds(t) for t in ("עשר דקות", "30 שניות", "חצי שעה", "שלוש שעות", "כמה דקות", "אפס דקות")] == [
+        600, 30, 1800, 10800, None, None]
+
+
+@pytest.mark.parametrize("text, saved, seconds", [
+    ("תזכיר לי בעוד עשר דקות לכבות את התנור.", "לכבות את התנור", 600),
+    ("תזכיר לי עוד חצי שעה שיש פגישה", "שיש פגישה", 1800),
+    ("תשים טיימר לחמש דקות", "הטיימר הסתיים", 300),
+    ("תזכיר לי בעוד עשרים וחמש דקות להוציא כביסה", "להוציא כביסה", 1500),
+])
+def test_timers_need_no_ai(rig, text, saved, seconds):
+    registry.load_all()
+    assert shortcuts.run(text)
+    waiting = reminders._memory.reminders()
+    assert [r["text"] for r in waiting] == [saved]
+    assert abs(waiting[0]["at"] - time.time() - seconds) < 5
+
+
+@pytest.mark.parametrize("text", [
+    "תזכיר לי מחר בעשר לכבות את התנור", "תזכיר לי בעוד עשר דקות לכבות את התנור ותנמיך את הווליום",
+    "תזכיר לי בעוד כמה דקות לשתות", "מה השעה בניו יורק", "תשים את הווליום על הכי חזק", "תזכיר לי כל עשר דקות לשתות",
+    "תשים טיימר לחמש דקות ואז תסגור את כרום", "תשים את הווליום על 300",
+])
+def test_anything_less_simple_goes_to_the_ai(rig, bare_computer, text):
+    registry.load_all()
+    assert shortcuts.run(text) is None
+    assert reminders._memory.reminders() == [] and bare_computer == []
+
+
+def test_time_date_and_volume_need_no_ai(bare_computer, monkeypatch):
+    registry.load_all()
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 24, 21, 5)
+
+    monkeypatch.setattr(shortcuts, "datetime", Clock)
+    assert shortcuts.run("מה השעה?") == "השעה תשע וחמש דקות."
+    assert shortcuts.run("איזה יום היום?") == "היום יום חמישי, 24 בדצמבר."
+    assert shortcuts.run("תנמיך את הווליום לשלושים אחוז") == "העוצמה עכשיו שלושים אחוז."
+    assert shortcuts.run("תשים את הווליום על 40") == "העוצמה עכשיו ארבעים אחוז."
+    assert bare_computer == [("volume", 30), ("volume", 40)]

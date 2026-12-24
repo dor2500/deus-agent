@@ -18,8 +18,8 @@ class Draft:
 
     def start(self, wav: bytes, speech: float) -> None:
         """speech is how many seconds of talking the recording has, which tells drafts apart."""
-        if self._future and not self._future.done() and not self._future.cancel():
-            return  # One at a time: each already uses many cores.
+        if self._future:
+            self._future.cancel()  # Unless it runs already, and then the new one waits for it.
         self._speech, self._future = speech, _pool.submit(self._transcribe, wav)
 
     def text(self, speech: float) -> str | None:

@@ -164,6 +164,10 @@ def _command(provider: str, program: str, model: str, prompt: str, folder: Path,
     ], ""
 
 
+# Claude Code ends every answer with a summary for its own screens, which takes about two seconds.
+_NO_SUMMARY = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
+
+
 def _claude(program: str, model: str) -> tuple[list[str], Path, dict]:
     """How to start Claude so that it waits for messages. The character is part of its name, so an old one is not reused."""
     folder, character = _folder(), system_prompt()
@@ -177,7 +181,7 @@ def _claude(program: str, model: str) -> tuple[list[str], Path, dict]:
         "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence",
         "--disable-slash-commands", "--effort", "low", *(["--model", model] if model else []),
         "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-    ], folder, _environment("claude")
+    ], folder, _environment("claude") | _NO_SUMMARY
 
 
 def warm(config: Config) -> None:
