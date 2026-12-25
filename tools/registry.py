@@ -92,8 +92,10 @@ def run(name: str, arguments: dict) -> tuple[str, bool]:
     entry = visitor_tools().get(name) or _registry.get(name)
     if entry is None:
         return json.dumps({"error": f"unknown tool {name}"}), True
-    if not isinstance(arguments, dict) or set(arguments) != set(entry.schema["properties"]):
-        return json.dumps({"error": "arguments do not match the schema"}), True
+    wanted = set(entry.schema["properties"])
+    if not isinstance(arguments, dict) or set(arguments) != wanted:
+        log.warning("Tool %s did not run: its arguments do not match", name)
+        return json.dumps({"error": f"nothing ran: arguments do not match the schema. Give exactly {sorted(wanted)}"}), True
     if entry.action and consent.question():
         return json.dumps({"error": "nothing else runs until the user approves or refuses"}), True
     log.info("Running tool %s", name)

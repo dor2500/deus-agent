@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const QUIET = 4; // Empty squares that a scanner needs around the code.
 const SCALE = 6;
 const CODE_MS = 300000;
+const FIREWALL = "אם Windows שואל, אשר לדאוס גישה לרשת.";
 
 function draw(rows) {
   const canvas = $("phone-code");
@@ -26,7 +27,7 @@ export function setupPhone(api, apply) {
 
   function show(settings) {
     $("phone-link").checked = settings.phone_link;
-    $("pair-phone").hidden = !settings.phone_link;
+    $("phone").toggleAttribute("data-mac", settings.mac);
     $("phones").replaceChildren(...settings.phones.map(({ id, name }) => {
       const item = document.createElement("li");
       const text = document.createElement("span");
@@ -56,23 +57,28 @@ export function setupPhone(api, apply) {
   });
   $("settings").addEventListener("close", () => { $("phone").open = false; });
 
-  $("phone-link").addEventListener("change", async (event) => {
+  /** Returns whether the connection is now as asked. */
+  async function turn(on) {
     hideCode();
     say("");
-    const { error, settings } = await api.switch_phone(event.target.checked);
+    const { error, settings } = await api.switch_phone(on);
     apply(settings);
     show(settings);
     if (error) say(error);
-    else if (settings.phone_link && !settings.mac) say("אם Windows שואל, אשר גישה ברשתות פרטיות.");
-  });
+    else if (on && !settings.mac) say(FIREWALL);
+    return !error;
+  }
+
+  $("phone-link").addEventListener("change", (event) => turn(event.target.checked));
 
   $("pair-phone").addEventListener("click", async () => {
+    if (!$("phone-link").checked && !await turn(true)) return;
     const offer = await api.pair_phone();
     if (offer.error) return say(offer.error);
     code = offer.code;
     draw(offer.rows);
     $("pairing").hidden = false;
-    say("בטלפון, פתח את דאוס, הקש על \"חיבור למחשב\" וסרוק. הקוד טוב לטלפון אחד ולחמש דקות. אל תראה אותו לאחרים.");
+    say("בטלפון, פתח את דאוס, הקש על \"חיבור למחשב\" וסרוק. הקוד טוב לטלפון אחד ולחמש דקות. אל תראה אותו לאחרים. " + ($("phone").hasAttribute("data-mac") ? "" : FIREWALL));
     $("pairing").scrollIntoView({ block: "center" });
     clearTimeout(expiry);
     expiry = setTimeout(() => { hideCode(); say("הקוד פג. אפשר ליצור חדש."); }, CODE_MS);
