@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dor2500.github.io/deus-agent/sitemap.xml
