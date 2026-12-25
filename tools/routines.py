@@ -74,8 +74,12 @@ def find(text: str) -> dict | None:
 
 def run(routine: dict) -> tuple[str, str]:
     """Run the actions. Returns what to say, and a question that is still to be answered."""
+    from tools import player
+
     failed = []
     for action in routine["actions"]:
+        if action["tool"] == "play_song":  # The user chose YouTube when the routine was made.
+            player.turned_back = action["arguments"]["song_and_artist"].strip()[:120]
         text, broken = registry.run(action["tool"], action["arguments"])
         if consent.question():
             return consent.question(), ""

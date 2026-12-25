@@ -87,7 +87,7 @@ h2 { font-size: 18px; font-weight: 600; }
 #phone > button, #copy-code { padding: 6px 14px; border: 1px solid var(--accent); border-radius: 8px; color: var(--ink); }
 #copy-code { border-color: var(--line); }
 #pairing { display: grid; justify-items: center; gap: 12px; margin: 10px 0; }
-#pairing[hidden], #pair-phone[hidden] { display: none; }
+#pairing[hidden] { display: none; }
 #phone-code { width: 260px; image-rendering: pixelated; border-radius: 8px; }
 #speech-model, #version { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 14px; }
 #speech-model[hidden] { display: none; }

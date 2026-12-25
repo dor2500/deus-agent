@@ -1,4 +1,4 @@
-"""Plays music inside the program that the user named, and nowhere else."""
+"""Plays music inside the program that the user named or already has open, and nowhere else."""
 
 import re
 import time
@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from native import apps as system
 from native.control import SEARCH_FIELD, Control
-from tools import computer, pointer
+from tools import computer, piano, pointer
 from tools.registry import tool
 
 _MEDIA = {".mp3", ".wav", ".flac", ".m4a", ".ogg", ".mp4", ".mkv", ".mov", ".avi", ".webm"}
@@ -15,6 +15,12 @@ _FIELD_SECONDS = 8
 _RESULT_SECONDS = 7
 _PLAY = re.compile(r"^(play|נגן|נגני|הפעל|הפעלת|ניגון|השמע)\b", re.I)
 _STAY = "Tell the user. Do not play it on YouTube or in another program unless the user agrees."
+# Process names, or window titles of store apps, without spaces and signs.
+_PLAYERS = re.compile(
+    r"klidim|spotify|vlc|mixminddj|virtualdj|winamp|foobar2000|musicbee|aimp|itunes|applemusic|music|"
+    r"wmplayer|mediaplayer|נגןהמדיה|נגןמדיה|potplayer\w*|mpchc\d*|tidal|deezer|amazonmusic|youtubemusic|ytmdesktop")
+# The song that was last turned away from YouTube. Asking for it again means that the user wants it there.
+turned_back = ""
 
 
 def _words(text: str) -> set[str]:
@@ -94,8 +100,35 @@ def _play_file(app: str, song: str) -> str | None:
     return None
 
 
-@tool("play_in_app", "Play a song or video inside the installed program that the user named, such as Spotify, VLC or a "
-      "DJ program. It plays a matching file from the user's folders, or searches inside the program and clicks the "
+def _shown_name(program: str) -> str:
+    if program.casefold() == piano.PROGRAM.casefold():
+        return "קלידים"
+    return computer._match(program, list(computer.apps())) or program
+
+
+@tool("open_music_programs", "The music programs that are open now, the front one first.")
+def open_music_programs() -> dict:
+    found = [w[2] for w in computer._windows() if _PLAYERS.fullmatch(re.sub(r"[\W_]", "", w[2].casefold()))]
+    return {"open": list(dict.fromkeys(map(_shown_name, found)))}
+
+
+def elsewhere(song: str) -> dict | None:
+    """Point a song at an open music program, once, instead of YouTube."""
+    global turned_back
+    if turned_back == song:
+        turned_back = ""
+        return None
+    programs = open_music_programs()["open"]
+    if not programs:
+        return None
+    turned_back = song
+    way = "play_on_piano" if programs[0] == "קלידים" else "play_in_app"
+    return {"error": f"nothing was played, because {programs[0]} is open. Play the song there with {way}. Only if the "
+                     "user asked for YouTube or agreed to it, call play_song again with the same text."}
+
+
+@tool("play_in_app", "Play a song or video inside the installed program that the user named or that open_music_programs "
+      "shows, such as Spotify, VLC or a DJ program. It plays a matching file from the user's folders, or searches inside the program and clicks the "
       "result. app is the exact name from the installed programs list. Give the original song name, and the artist "
       "or an empty text.",
       {"app": {"type": "string"}, "song": {"type": "string"}, "artist": {"type": "string"}}, action=True)
@@ -104,6 +137,8 @@ def play_in_app(app: str, song: str, artist: str) -> dict:
     song, artist = " ".join(song.split())[:100], " ".join(artist.split())[:60]
     if not _words(song):
         return {"error": "a song name is needed"}
+    if re.sub(r"\W", "", app.casefold()) in ("קלידים", "klidim"):
+        return {"error": "use play_on_piano for this program"}
     installed = computer.apps()
     match = computer._match(app, list(installed))
     if not match:

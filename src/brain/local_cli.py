@@ -270,6 +270,20 @@ def _run(provider: str, program: str, model: str, prompt: str) -> str:
     return done.stdout
 
 
+# A request to act, and an answer that says something was done.
+_COMMAND = re.compile(
+    r"\b(?:ו?ת?(?:נגן|נגני|פתח|פתחי|סגור|סגרי|פעיל|פעילי|עצור|עצרי|שים|שימי|גביר|נמיך|השמע|השמיע)|הפעל|הפעילי|הגבר|הנמך|"
+    r"play|open|close|stop)\b", re.I)
+_CLAIM = re.compile(
+    r"\b(?:ו?(?:מנגן|מתנגן|מתנגנת|מנוגן|ניגנתי|פותח|פתחתי|נפתח|נפתחה|סוגר|סגרתי|מפעיל|הפעלתי|עוצר|עצרתי|שמתי|"
+    r"מגביר|הגברתי|מנמיך|הנמכתי)|בוצע)\b")
+
+
+def _empty_claim(question: str, answer: str) -> bool:
+    """Whether an answer reports an action, asked for now, that was never requested from DEUS."""
+    return bool(_COMMAND.search(question) and _CLAIM.search(answer))
+
+
 def _only_speech(on_text: Callable[[str], None]) -> Callable[[str], None]:
     """Pass on an answer while it is written, up to anything that may be an action request."""
     def pass_on(text: str) -> None:
@@ -285,7 +299,9 @@ def reply(config: Config, history: list[dict], tools: list, provider: str,
     program = find(provider)
     if not program:
         raise DeusError(f"{NAMES[provider]} לא מותקן במחשב. בחר בינה אחרת בהגדרות.")
-    talk = _Talk(provider, program, config["models"][provider], _only_speech(on_text) if on_text else None)
+    # The answer to a command is checked first, so it is not read aloud while it is written.
+    early = on_text and not _COMMAND.search(history[-1]["content"])
+    talk = _Talk(provider, program, config["models"][provider], _only_speech(on_text) if early else None)
     try:
         return _rounds(talk, history, tools)
     finally:
@@ -298,6 +314,7 @@ def _rounds(talk: _Talk, history: list[dict], tools: list) -> str:
     results: list[dict] = []
     told = 0  # The results that Claude, which remembers the request, already has.
     code = _new_code()
+    acted = corrected = False
     for _ in range(MAX_TOOL_ROUNDS):
         try:
             answer = talk.ask(_follow_up(results[told:]) if talk.session else _prompt(history, tools, results, code))
@@ -310,7 +327,19 @@ def _rounds(talk: _Talk, history: list[dict], tools: list) -> str:
             return "ניסיתי, אבל לא הצלחתי להשלים את הפעולה."
         request = _parse(answer, code)
         if request is None:
-            return _without_requests(answer)
+            # The secret code shows that the request is its own, but only a clean one may run.
+            mixed = '"actions"' in answer and code in answer
+            empty = not acted and _empty_claim(history[-1]["content"], _without_requests(answer))
+            if not (mixed or empty):
+                return _without_requests(answer)
+            log.warning("Nothing ran: %s", "text around the request" if mixed else "an action was only claimed")
+            if corrected:
+                return "לא הצלחתי לבצע את זה. נסה לבקש שוב."
+            corrected = True
+            results.append({"error": "nothing ran, and nothing was done: " + (
+                "there was text around the JSON object" if mixed else "your answer had no JSON object")
+                + ". To act, return only the JSON object. Otherwise say plainly that it was not done."})
+            continue
         if request.get("refused"):
             results.append({"error": "nothing ran: the code was missing or wrong"})
             continue
@@ -321,6 +350,7 @@ def _rounds(talk: _Talk, history: list[dict], tools: list) -> str:
             text, broken = registry.run(name, arguments) if name in allowed else ('{"error": "unknown tool"}', True)
             outcome = json.loads(text)
             failed = failed or broken or "error" in outcome
+            acted = acted or not (broken or "error" in outcome)
             results.append({"tool": name, "arguments": arguments, "result": outcome})
             if consent.question():
                 consent.unfinished = request["more"] or number < len(request["actions"])

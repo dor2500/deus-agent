@@ -67,7 +67,7 @@ export function setupSettings(api, getSettings, apply) {
     showProvider();
   });
 
-  $("open-settings").addEventListener("click", async () => {
+  async function open() {
     // DEUS may have learned a name or a fact since the last time.
     const settings = await api.get_settings();
     apply(settings);
@@ -91,6 +91,12 @@ export function setupSettings(api, getSettings, apply) {
       new Option(`ברירת המחדל של ${settings.mac ? "Mac" : "Windows"}`, ""), ...names.map((name) => new Option(name, name)));
     field.microphone.value = settings.microphone;
     dialog.showModal();
+  }
+  $("open-settings").addEventListener("click", open);
+  $("open-phone").addEventListener("click", async () => {
+    await open();
+    $("phone").open = true;
+    $("phone").scrollIntoView({ block: "start" });
   });
 
   // A list the user can delete from. title gets the number of items.

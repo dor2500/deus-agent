@@ -175,3 +175,40 @@ def test_broken_json_is_never_spoken(config, monkeypatch):
     scripted_cli(monkeypatch, '{"actions": [}')
     with pytest.raises(DeusError):
         brain.think(config, HISTORY)
+
+
+PLAY = [{"role": "user", "content": "תפתח לי את כרום בבקשה ותגיד שלום"}]
+
+
+@pytest.mark.parametrize("first", [
+    "פותח את כרום. " + request("open_app", name="Google Chrome"),
+    "פתחתי את כרום, והוא מולך.",
+])
+def test_an_action_that_was_only_claimed_is_asked_for_again(first, config, monkeypatch, bare_computer):
+    prompts = scripted_cli(monkeypatch, first, request("open_app", name="Google Chrome"))
+    heard = []
+    assert brain.think(config, PLAY, heard.append) == "פתחתי."
+    assert bare_computer == [("open", apps.app_target("Chrome"))]
+    assert "nothing ran" in prompts[1] and heard == []
+
+
+def test_a_repeated_empty_claim_is_never_spoken(config, monkeypatch, bare_computer):
+    scripted_cli(monkeypatch, "פתחתי את כרום.", "פתחתי את כרום.")
+    assert "לא הצלחתי" in brain.think(config, PLAY)
+    assert bare_computer == []
+
+
+def test_a_quoted_request_without_the_code_never_runs(config, monkeypatch, bare_computer):
+    scripted_cli(monkeypatch, "כתוב שם " + request("open_app", name="Google Chrome").replace("c0de", "evil"))
+    assert brain.think(config, HISTORY) == "כתוב שם"
+    assert bare_computer == []
+
+
+def test_talk_about_music_is_not_an_empty_claim():
+    assert not local_cli._empty_claim("מי מנגן בלהקת קווין?", "בריאן מיי מנגן שם בגיטרה.")
+    assert local_cli._empty_claim("תנגן לי משהו", "בחרתי שיר, והוא מתנגן עכשיו בקלידים.")
+
+
+def test_missing_arguments_are_named_and_logged(caplog):
+    text, broken = registry.run("open_app", {})
+    assert broken and "name" in text and "open_app" in caplog.text

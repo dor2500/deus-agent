@@ -38,13 +38,13 @@
   </main>
 
   <section class="hud top-left" aria-label="מצב המערכת">
-    <p>מערכת: <b>דאוס <bdi>V1.11.0</bdi></b></p>
+    <p>מערכת: <b>דאוס <bdi>V1.12.1</bdi></b></p>
     <p><i class="dot"></i>מצב: <b id="status">פעיל</b></p>
     <button id="update" type="button" hidden></button>
   </section>
   <section class="hud top-right" aria-label="טלמטריה">
     <p>סריקת רשת: <b id="scan">פעילה</b></p>
-    <p>מודל: <b id="model"><bdi>DEUS 1.11.0</bdi></b></p>
+    <p>מודל: <b id="model"><bdi>DEUS 1.12.1</bdi></b></p>
     <p>תעבורת נתונים: <b id="traffic">בבדיקה</b></p>
   </section>
 
@@ -58,6 +58,9 @@
     </button>
     <button id="mute" class="icon" type="button" aria-label="השתקת המיקרופון" title="השתקת המיקרופון" aria-pressed="false">
       <svg viewBox="0 0 16 16"><rect x="6" y="1.8" width="4" height="7.4" rx="2"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.8v2.4"/><path class="slash" d="m2.4 2.4 11.2 11.2"/></svg>
+    </button>
+    <button id="open-phone" class="icon" type="button" aria-label="חיבור טלפון" title="חיבור טלפון">
+      <svg viewBox="0 0 16 16"><rect x="4.2" y="1.6" width="7.6" height="12.8" rx="1.6"/><path d="M7 12.2h2"/></svg>
     </button>
     <button id="open-settings" class="icon" type="button" aria-label="הגדרות" title="הגדרות">
       <svg viewBox="0 0 16 16"><path d="M2 4.5h6m4 0h2M2 11.5h2m4 0h6"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>
@@ -180,7 +183,7 @@
         <summary>דאוס בטלפון</summary>
         <p>האפליקציה בטלפון משתמשת בבינה, בזיכרון ובקול שבמחשב הזה, בחיבור מוצפן. המחשב צריך להיות דלוק. טלפון מחובר יכול לבקש מדאוס כל מה שאפשר לבקש כאן, לכן חבר רק טלפון שלך.</p>
         <label class="check"><input id="phone-link" type="checkbox"> לאפשר חיבור מהטלפון</label>
-        <button type="button" id="pair-phone">חיבור טלפון</button>
+        <button type="button" id="pair-phone">הצגת קוד QR לחיבור</button>
         <p id="phone-note" aria-live="polite"></p>
         <div id="pairing" hidden>
           <canvas id="phone-code" role="img" aria-label="קוד לסריקה באפליקציה"></canvas>
