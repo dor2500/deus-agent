@@ -29,7 +29,7 @@ _SEARCHED = ("Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos",
 _DOCUMENTS = {
     ".pdf", ".txt", ".md", ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx",
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".psd",
-    ".mp3", ".wav", ".flac", ".m4a", ".ogg", ".mp4", ".mkv", ".mov", ".avi", ".webm", ".zip",
+    ".mp3", ".wav", ".flac", ".m4a", ".ogg", ".mp4", ".mkv", ".mov", ".avi", ".webm", ".mid", ".midi", ".zip",
 }
 _SEARCH_SECONDS = 4
 

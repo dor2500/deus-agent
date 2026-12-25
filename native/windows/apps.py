@@ -95,10 +95,42 @@ def set_volume(percent: int) -> None:
     _press(MEDIA_KEYS["up"], round(percent / 2))
 
 
+def _file_of(process: int) -> str:
+    """Path of a running program, or an empty text."""
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    path, size = ctypes.create_unicode_buffer(600), wintypes.DWORD(600)
+    opened = wintypes.HANDLE(kernel.OpenProcess(0x1000, False, process))
+    if opened:
+        kernel.QueryFullProcessImageNameW(opened, 0, path, ctypes.byref(size))
+        kernel.CloseHandle(opened)
+    return path.value
+
+
+def program_file(window: int) -> Path | None:
+    """The program file behind a window."""
+    process = wintypes.DWORD()
+    ctypes.windll.user32.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(process))
+    path = _file_of(process.value)
+    return Path(path) if path else None
+
+
+def file_version(path: Path) -> tuple[int, int]:
+    """Major and minor version of a program file, or zeros."""
+    version = ctypes.windll.version
+    size = version.GetFileVersionInfoSizeW(str(path), None)
+    data, found, length = ctypes.create_string_buffer(size or 1), ctypes.c_void_p(), wintypes.UINT()
+    if not (size and version.GetFileVersionInfoW(str(path), 0, size, data)
+            and version.VerQueryValueW(data, "\\", ctypes.byref(found), ctypes.byref(length))):
+        return 0, 0
+    # The third number of VS_FIXEDFILEINFO holds both parts.
+    both = ctypes.cast(found, ctypes.POINTER(wintypes.DWORD))[2]
+    return both >> 16, both & 0xFFFF
+
+
 def windows() -> list[tuple[int, str, str]]:
     """Visible windows as (handle, title, program), without DEUS itself."""
-    user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
-    kernel.OpenProcess.restype = wintypes.HANDLE
+    user = ctypes.windll.user32
     result = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -107,13 +139,8 @@ def windows() -> list[tuple[int, str, str]]:
         if user.IsWindowVisible(handle) and user.GetWindowTextW(handle, title, 300):
             process = wintypes.DWORD()
             user.GetWindowThreadProcessId(handle, ctypes.byref(process))
-            path, size = ctypes.create_unicode_buffer(600), wintypes.DWORD(600)
-            opened = wintypes.HANDLE(kernel.OpenProcess(0x1000, False, process.value))
-            if opened:
-                kernel.QueryFullProcessImageNameW(opened, 0, path, ctypes.byref(size))
-                kernel.CloseHandle(opened)
             if process.value != OWN_PROCESS and title.value != "Program Manager":
-                program = Path(path.value).stem
+                program = Path(_file_of(process.value)).stem
                 # Store apps share one host process, so their title is the name.
                 if program == "ApplicationFrameHost":
                     program = title.value

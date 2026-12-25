@@ -256,8 +256,8 @@ def _best(videos: list[Control], song: str) -> Control:
     return max(videos[:8], key=score)
 
 
-@tool("play_song", "Play one song or video on YouTube in the browser. Only when the user named no other program or "
-      "site; for a program such as Spotify or VLC use play_in_app. Give the original song name and artist, not a "
+@tool("play_song", "Play one song or video on YouTube in the browser. Only when the user asked for YouTube, or named no "
+      "other program or site and no music program is open; for a program such as Spotify or VLC use play_in_app. Give the original song name and artist, not a "
       "translation. When the user asks for a random song or for your choice, pick a real, well-known one yourself "
       "that fits song_idea, different from songs already played in the conversation.",
       {"song_and_artist": {"type": "string"}}, action=True)
@@ -265,6 +265,11 @@ def play_song(song_and_artist: str) -> dict:
     song = song_and_artist.strip()[:120]
     if not song:
         return {"error": "a song name is needed"}
+    from tools import player
+
+    there = player.elsewhere(song)
+    if there:
+        return there
     computer._open("https://www.youtube.com/results?search_query=" + quote_plus(song))
     if hands.blocked():
         return {"error": f"the YouTube search is open, but cannot be clicked. {hands.blocked()}"}
