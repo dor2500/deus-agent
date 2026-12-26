@@ -2,9 +2,11 @@
 
 <div dir="rtl">
 
-# דאוס
+# דאוס (DEUS): סוכן קולי בעברית ל-Windows ול-Mac
 
-סוכן בינה מלאכותית קולי ל-Windows ול-Mac, בעברית מלאה. לוחצים על העין, מדברים, ודאוס עונה בקול.
+דאוס הוא סוכן בינה מלאכותית קולי ל-Windows ול-Mac, בעברית מלאה, עם אפליקציה לאנדרואיד. לוחצים על העין, מדברים, ודאוס עונה בקול. חינמי ובלי מפתח API.
+
+**[האתר של דאוס](https://dor2500.github.io/deus-agent/)** · **[הורדה ל-Windows ול-Mac](https://github.com/dor2500/deus-agent/releases/latest)** · [מדריך](https://dor2500.github.io/deus-agent/guide.html)
 
 פרויקט מעריצים לא רשמי בהשראת הסדרה הישראלית "דאוס". אין לו קשר ליוצרי הסדרה או לבעלי הזכויות בה.
 
@@ -84,9 +86,11 @@
 
 ---
 
-# DEUS (English)
+# DEUS: Hebrew voice AI assistant for Windows and macOS
 
-A Hebrew voice agent for Windows and macOS: Python and [pywebview](https://pywebview.flowrl.com/) on the system web view (WebView2 or WebKit), packaged as one executable or one app. Unofficial fan project, not affiliated with the series or its rights holders.
+A free Hebrew voice agent for Windows and macOS, with an Android companion app. Website: [dor2500.github.io/deus-agent](https://dor2500.github.io/deus-agent/). Download: [latest release](https://github.com/dor2500/deus-agent/releases/latest).
+
+Built with Python and [pywebview](https://pywebview.flowrl.com/) on the system web view (WebView2 or WebKit), packaged as one executable or one app. Unofficial fan project, not affiliated with the series or its rights holders.
 
 ## Run from source
 
